@@ -12,11 +12,11 @@ Each plugin packages a **Domain Role** (`PLUGIN.md`), progressively disclosed on
 | --- | --- | --- |
 | [Content Operations](plugins/content-operations) | Run a continuous multi-platform content loop across 14 platforms with interactive boards | `PLUGIN.md` + Playbooks + 14 Platforms + Scripts + Boards |
 | [Market Intel](plugins/market-intel) | Track competitor, company, and sector changes with objective snapshot diffs and grounded evidence gates | `PLUGIN.md` + Playbooks + Public Source Fetchers + Diff/Evidence Scripts + Boards |
-| [Customer Support Ops](plugins/customer-support-ops) | Triage tickets and reviews, enforce P0/SLA escalations, detect issue spikes, and lock outbound replies | `PLUGIN.md` + Playbooks + Channel Importers + Triage/Reply Guards + Boards |
-| [Business Finance Ops](plugins/business-finance-ops) | Reconcile real statements with exact Decimal math, ECB FX rates, anomaly detection, and runway boards | `PLUGIN.md` + Playbooks + Statement Parsers + Decimal Ledger/Audit Scripts + Boards |
+| [Customer Support](plugins/customer-support) | Triage tickets and reviews, enforce P0/SLA escalations, detect issue spikes, and lock outbound replies | `PLUGIN.md` + Playbooks + Channel Importers + Triage/Reply Guards + Boards |
+| [Business Finance](plugins/business-finance) | Reconcile real statements with exact Decimal math, ECB FX rates, anomaly detection, and runway boards | `PLUGIN.md` + Playbooks + Statement Parsers + Decimal Ledger/Audit Scripts + Boards |
 | [Software Stewardship](plugins/software-stewardship) | Keep a living codebase healthy with real Git audits, live OSV CVE/license checks, SHA approval locks, release protocols, and quiet boards | `PLUGIN.md` + Playbooks + Git/OSV/Gate/Pulse Scripts + Boards |
-| [Legal Compliance Ops](plugins/legal-compliance-ops) | Screen commercial contracts with native OOXML stealth-diff detection, quote-grounded outbound locks, NDA triage, and quiet renewal/coverage sweeps | `PLUGIN.md` + Playbooks + OOXML Diff/Gate/Ledger Scripts + Boards |
-| [Sales Pipeline Ops](plugins/sales-pipeline-ops) | Audit CRM hygiene and slip scenarios, enforce zero-fabrication Decimal quoting and RFP Go/No-Go gates, lock outbound outreach, and track win/loss comparables | `PLUGIN.md` + Playbooks + Pipeline/Quote/Outreach Guard Scripts + Boards |
+| [Legal Compliance](plugins/legal-compliance) | Screen commercial contracts with native OOXML stealth-diff detection, quote-grounded outbound locks, NDA triage, and quiet renewal/coverage sweeps | `PLUGIN.md` + Playbooks + OOXML Diff/Gate/Ledger Scripts + Boards |
+| [Sales Pipeline](plugins/sales-pipeline) | Audit CRM hygiene and slip scenarios, enforce zero-fabrication Decimal quoting and RFP Go/No-Go gates, lock outbound outreach, and track win/loss comparables | `PLUGIN.md` + Playbooks + Pipeline/Quote/Outreach Guard Scripts + Boards |
 
 ## Use this marketplace
 

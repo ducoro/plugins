@@ -23,19 +23,19 @@
       "category": "Research & Strategy"
     },
     {
-      "name": "customer-support-ops",
+      "name": "customer-support",
       "source": {
         "source": "local",
-        "path": "./plugins/customer-support-ops"
+        "path": "./plugins/customer-support"
       },
       "description": "Continuous customer feedback, ticket triage, SLA tracking, root-cause spike detection, and tamper-proof outbound reply guards with interactive support boards.",
       "category": "Operations & Support"
     },
     {
-      "name": "business-finance-ops",
+      "name": "business-finance",
       "source": {
         "source": "local",
-        "path": "./plugins/business-finance-ops"
+        "path": "./plugins/business-finance"
       },
       "description": "Deterministic Decimal bookkeeping, real bank/Stripe/Alipay/WeChat/OFX statement ingestion, ECB FX conversion, duplicate/burn/budget anomaly detection, and interactive finance boards.",
       "category": "Finance & Ops"
@@ -50,19 +50,19 @@
       "category": "Software Engineering"
     },
     {
-      "name": "legal-compliance-ops",
+      "name": "legal-compliance",
       "source": {
         "source": "local",
-        "path": "./plugins/legal-compliance-ops"
+        "path": "./plugins/legal-compliance"
       },
       "description": "Contract review, stealth redline diffing, NDA triage, and post-signature renewal/obligation monitoring using native OOXML diffing, quote-grounded review gates, isolated adversarial blind review, hash-pinned outbound locks, and quiet shadcn/ui boards.",
       "category": "Legal & Compliance"
     },
     {
-      "name": "sales-pipeline-ops",
+      "name": "sales-pipeline",
       "source": {
         "source": "local",
-        "path": "./plugins/sales-pipeline-ops"
+        "path": "./plugins/sales-pipeline"
       },
       "description": "Pre-sale pipeline operations, CRM hygiene, Decimal quote and RFP Go/No-Go pricing, 3D lead triage, tamper-proof outreach and leak guards, win/loss comparable tracking, and quiet shadcn/ui sales boards.",
       "category": "Sales & Revenue"

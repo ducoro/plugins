@@ -147,9 +147,9 @@ class LivePublicSourcesSmokeTest(unittest.TestCase):
             ).stdout)
             self.assertEqual(mi_cap['okCount'], 8, f'Failed sources: {[r for r in mi_cap["records"] if not r["ok"]]}')
 
-            # 2. customer-support-ops live public source (GitHub Issues REST API; tolerates anonymous IP rate-limit)
-            cs_ws = tdir / 'customer-support-ops'
-            cs_scripts = ROOT / 'plugins/customer-support-ops/scripts'
+            # 2. customer-support live public source (GitHub Issues REST API; tolerates anonymous IP rate-limit)
+            cs_ws = tdir / 'customer-support'
+            cs_scripts = ROOT / 'plugins/customer-support/scripts'
             subprocess.run([sys.executable, str(cs_scripts / 'init_workspace.py'), str(cs_ws)], check=True, stdout=subprocess.DEVNULL)
             cs_proc = subprocess.run(
                 [sys.executable, str(cs_scripts / 'ingest_feedback.py'), str(cs_ws), '--github-repo', 'facebook/react'],
@@ -161,9 +161,9 @@ class LivePublicSourcesSmokeTest(unittest.TestCase):
             else:
                 self.assertIn('403', cs_proc.stderr, f'Unexpected GitHub Issues failure: {cs_proc.stderr}')
 
-            # 3. business-finance-ops live ECB FX rates
-            bf_ws = tdir / 'business-finance-ops'
-            bf_scripts = ROOT / 'plugins/business-finance-ops/scripts'
+            # 3. business-finance live ECB FX rates
+            bf_ws = tdir / 'business-finance'
+            bf_scripts = ROOT / 'plugins/business-finance/scripts'
             subprocess.run([sys.executable, str(bf_scripts / 'init_workspace.py'), str(bf_ws)], check=True, stdout=subprocess.DEVNULL)
             fx_res = json.loads(subprocess.run(
                 [sys.executable, str(bf_scripts / 'fx_rates.py'), str(bf_ws), '--base', 'USD', '--symbols', 'CNY,EUR'],

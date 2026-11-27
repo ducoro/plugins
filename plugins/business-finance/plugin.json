@@ -1,0 +1,6 @@
+{
+  "name": "business-finance",
+  "version": "1.1.4",
+  "description": "Deterministic Decimal bookkeeping, real bank/Stripe/Alipay/WeChat/OFX statement ingestion, ECB FX conversion, duplicate/burn/budget anomaly detection, and interactive finance boards.",
+  "license": "Apache-2.0"
+}
