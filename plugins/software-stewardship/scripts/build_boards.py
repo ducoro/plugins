@@ -205,6 +205,7 @@ def build_health_payload(state_dir: Path) -> dict:
         'generatedAt': utc_now(),
         'repoName': audit.get('repoName') or supply.get('repoName') or pulse.get('repoName') or 'Repository',
         'osvStatus': supply.get('osvStatus', 'not_run'),
+        'licenseScanScope': supply.get('licenseScanScope', 'not_run'),
         'remoteStatus': (pulse.get('remote') or {}).get('status', 'not_run'),
         'pulseOutcome': pulse.get('outcome', 'not_run'),
         'summary': {

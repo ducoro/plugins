@@ -30,7 +30,10 @@ def parse_package_lock(path: Path) -> list[dict]:
     packages = data.get('packages')
     if isinstance(packages, dict):
         for key, meta in packages.items():
-            if not key or not isinstance(meta, dict):
+            # Skip root ("") and local npm workspace entries ("apps/web") so private workspace names never hit OSV
+            if not key or 'node_modules/' not in key or not isinstance(meta, dict):
+                continue
+            if meta.get('link') is True:
                 continue
             ver = meta.get('version')
             if not isinstance(ver, str) or not ver:
@@ -216,6 +219,7 @@ def parse_yarn_lock(path: Path) -> list[dict]:
     deps = []
     current_name: str | None = None
     ver_re = re.compile(r'^\s+version(?::\s*|\s+)"?([^"\s]+)"?')
+    local_proto_re = re.compile(r'@(?:workspace|portal|link|file):')
     for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
         if not line or line.startswith('#'):
             continue
@@ -223,14 +227,12 @@ def parse_yarn_lock(path: Path) -> list[dict]:
             current_name = None
             if line.rstrip().endswith(':'):
                 header = line.rstrip()[:-1].split(',')[0].strip().strip('"').strip("'")
-                if header and not header.startswith('__metadata'):
-                    at_idx = header.rfind('@')
-                    if at_idx > 0:
-                        cand = header[:at_idx]
-                        # Yarn Berry uses name@npm:^1.0.0 -> strip @npm if nested
-                        if '@' in cand and not cand.startswith('@'):
-                            cand = cand.split('@', 1)[0]
-                        current_name = cand
+                if header and not header.startswith('__metadata') and not local_proto_re.search(header):
+                    # Extract package name from classic ("@scope/pkg@^1.0.0") or Berry ("@scope/pkg@patch:...")
+                    search_from = 1 if header.startswith('@') else 0
+                    at_idx = header.find('@', search_from)
+                    if at_idx > search_from:
+                        current_name = header[:at_idx]
             continue
         if current_name:
             m = ver_re.match(line)
@@ -243,11 +245,12 @@ def parse_yarn_lock(path: Path) -> list[dict]:
 
 
 def parse_toml_pypi_lock(path: Path) -> list[dict]:
-    """Parse [[package]] tables from uv.lock or poetry.lock, skipping local virtual/editable roots."""
+    """Parse [[package]] tables from uv.lock or poetry.lock, skipping local virtual/editable roots and subtables."""
     deps = []
     name = None
     version = None
     is_local = False
+    in_pkg_root = False
 
     def flush() -> None:
         if name and version and not is_local:
@@ -260,11 +263,15 @@ def parse_toml_pypi_lock(path: Path) -> list[dict]:
             name = None
             version = None
             is_local = False
-        elif stripped.startswith('name = '):
+            in_pkg_root = True
+        elif stripped.startswith('['):
+            # Entering a nested subtable like [package.source] or [package.dependencies]; do not overwrite top-level fields
+            in_pkg_root = False
+        elif in_pkg_root and stripped.startswith('name = '):
             name = stripped.split('=', 1)[1].strip().strip('"').strip("'")
-        elif stripped.startswith('version = '):
+        elif in_pkg_root and stripped.startswith('version = '):
             version = stripped.split('=', 1)[1].strip().strip('"').strip("'")
-        elif stripped.startswith('source = ') and any(tok in stripped for tok in ('virtual', 'editable', 'directory')):
+        elif in_pkg_root and stripped.startswith('source = ') and any(tok in stripped for tok in ('virtual', 'editable', 'directory')):
             is_local = True
     flush()
     return deps
@@ -418,6 +425,11 @@ def run_supply_chain_check(
         excluded_count = 0
 
     license_alerts = scan_copyleft_licenses(repo)
+    has_pkg_lock = (repo / 'package-lock.json').is_file()
+    has_root_manifest = any((repo / m).is_file() for m in ('package.json', 'pyproject.toml', 'Cargo.toml'))
+    license_scan_scope = (
+        'lockfile_and_manifests' if has_pkg_lock else ('manifests_only' if has_root_manifest else 'none')
+    )
 
     if offline:
         osv_status, vulns, osv_error = 'skipped_offline', [], None
@@ -435,6 +447,7 @@ def run_supply_chain_check(
         'osvError': osv_error,
         'vulnerabilityCount': len(vulns),
         'vulnerabilities': vulns,
+        'licenseScanScope': license_scan_scope,
         'licenseAlertCount': len(license_alerts),
         'licenseAlerts': license_alerts,
     }

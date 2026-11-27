@@ -671,6 +671,88 @@ class SoftwareStewardshipFormalTest(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_v1_1_2_deleted_test_file_non_ascii_parsers_and_honest_license_scope(self):
+        """Prove v1.1.2 fixes: whole-file test deletion blocked, non-ASCII untracked secret caught, parser edge cases, and honest licenseScanScope."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            repo = tdir / 'v112-repo'
+            state_dir = tdir / 'state'
+            init_sample_repo(repo)
+            git(repo, 'checkout', '-b', 'feat/v112')
+
+            # 1. Deleting an entire test file via git rm MUST still trigger assertions_deleted
+            git(repo, 'rm', 'tests/test_app.py')
+            (repo / 'src/app.py').write_text('def add(a, b):\n    return a + b + 1\n', encoding='utf-8')
+            res_del = change_gate.scan_diff_blockers(repo, base='main')
+            self.assertFalse(res_del['ok'], res_del)
+            self.assertTrue(
+                any(b['rule'] == 'assertions_deleted' and b['file'] == 'tests/test_app.py' for b in res_del['blockers']),
+                res_del,
+            )
+            git(repo, 'reset', '--hard', 'main')
+
+            # 2. Non-ASCII untracked path with leaked secret MUST be caught by change_gate and counted by repo_audit
+            cn_dir = repo / '中文目录'
+            cn_dir.mkdir()
+            fake_aws = 'AKIA' + 'IOSFODNN7EXAMPLE'
+            (cn_dir / '密钥.py').write_text(f'KEY = "{fake_aws}"\n', encoding='utf-8')
+            res_cn = change_gate.scan_diff_blockers(repo, base='main')
+            self.assertFalse(res_cn['ok'], res_cn)
+            self.assertTrue(any(b['rule'] == 'aws_access_key' for b in res_cn['blockers']), res_cn)
+            audit_cn = repo_audit.audit_repo(repo, base_ref='main')
+            self.assertIn('中文目录/密钥.py', audit_cn['blastRadius']['untrackedFiles'])
+            (cn_dir / '密钥.py').unlink()
+            cn_dir.rmdir()
+
+            # 3. Lockfile parser edge cases + honest licenseScanScope
+            (repo / 'package.json').write_text('{"name": "demo", "license": "MIT"}\n', encoding='utf-8')
+            (repo / 'bun.lock').write_text(
+                '{"lockfileVersion":1,"packages":{"lodash":["lodash@4.17.21","",{}]}}\n',
+                encoding='utf-8',
+            )
+            sc_bun = supply_chain.run_supply_chain_check(repo, offline=True)
+            self.assertEqual(sc_bun['licenseScanScope'], 'manifests_only')
+            state_dir.mkdir(parents=True, exist_ok=True)
+            (state_dir / 'supply-chain.json').write_text(json.dumps(sc_bun), encoding='utf-8')
+            health_payload = build_boards.build_health_payload(state_dir)
+            self.assertEqual(health_payload['licenseScanScope'], 'manifests_only')
+
+            # package-lock.json workspace entries (apps/web) must NOT leak into OSV dependency list
+            (repo / 'package-lock.json').write_text(json.dumps({
+                'lockfileVersion': 3,
+                'packages': {
+                    '': {'name': 'root', 'version': '1.0.0'},
+                    'apps/web': {'name': 'web', 'version': '1.0.0'},
+                    'node_modules/linked-local': {'version': '1.0.0', 'link': True},
+                    'node_modules/chalk': {'version': '5.3.0', 'license': 'MIT'},
+                },
+            }), encoding='utf-8')
+            pl_names = [d['name'] for d in supply_chain.parse_package_lock(repo / 'package-lock.json')]
+            self.assertEqual(pl_names, ['chalk'])
+            sc_npm = supply_chain.run_supply_chain_check(repo, offline=True)
+            self.assertEqual(sc_npm['licenseScanScope'], 'lockfile_and_manifests')
+
+            # poetry.lock nested [package.source] must NOT overwrite top-level package name
+            (repo / 'poetry.lock').write_text(
+                '[[package]]\nname = "real-pkg"\nversion = "1.2.3"\n\n'
+                '[package.source]\ntype = "git"\nname = "subtable-noise"\n',
+                encoding='utf-8',
+            )
+            py_deps = supply_chain.parse_toml_pypi_lock(repo / 'poetry.lock')
+            self.assertEqual(len(py_deps), 1)
+            self.assertEqual(py_deps[0]['name'], 'real-pkg')
+
+            # yarn.lock Berry patch protocol extracts clean package name and skips workspace/portal/link/file protocols
+            (repo / 'yarn.lock').write_text(
+                '"@scope/pkg@patch:@scope/pkg@npm%3A1.0.0#builtin<compat/typescript>::version=1.0.0":\n'
+                '  version: 1.0.0\n\n'
+                '"@acme/internal@workspace:packages/internal":\n'
+                '  version: 0.0.0-use.local\n',
+                encoding='utf-8',
+            )
+            yarn_deps = supply_chain.parse_yarn_lock(repo / 'yarn.lock')
+            self.assertEqual([(d['name'], d['version']) for d in yarn_deps], [('@scope/pkg', '1.0.0')])
+
 
 if __name__ == '__main__':
     unittest.main()

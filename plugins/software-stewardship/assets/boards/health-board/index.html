@@ -83,7 +83,7 @@
     </section>
   </main>
 
-  <script id="board-initial-data" type="application/json">{"generatedAt":"","repoName":"Repository","osvStatus":"not_run","pulseOutcome":"not_run","summary":{"dependencyCount":0,"vulnerabilityCount":0,"licenseAlertCount":0,"hotspotCount":0,"largeFileCount":0,"shotgunCommitCount":0,"extraWorktreeCount":0,"commitCount30d":0,"revertRatePct":0},"alerts":[],"hotspots":[],"history":[]}</script>
+  <script id="board-initial-data" type="application/json">{"generatedAt":"","repoName":"Repository","osvStatus":"not_run","licenseScanScope":"not_run","remoteStatus":"not_run","pulseOutcome":"not_run","summary":{"dependencyCount":0,"vulnerabilityCount":0,"licenseAlertCount":0,"hotspotCount":0,"largeFileCount":0,"shotgunCommitCount":0,"extraWorktreeCount":0,"commitCount30d":0,"revertRatePct":0},"alerts":[],"hotspots":[],"history":[]}</script>
   <script type="module">
     import { createBoardBridge } from './assets/board-sdk-bridge.js';
 
@@ -101,15 +101,21 @@
       const s = d.summary || {};
       document.getElementById('board-title').textContent = `${d.repoName || 'Repository'} — Health & Supply Chain`;
       document.getElementById('board-subtitle').textContent = `${s.dependencyCount ?? 0} pinned deps · Pulse ${d.pulseOutcome || 'not_run'} · Extra worktrees ${s.extraWorktreeCount ?? 0}`;
-      document.getElementById('osv-meta').textContent = `OSV status: ${d.osvStatus || 'not_run'}`;
+      const osvMeta = document.getElementById('osv-meta');
+      const osvStatus = d.osvStatus || 'not_run';
+      const remoteStatus = d.remoteStatus || 'not_run';
+      osvMeta.textContent = `OSV: ${osvStatus} · Remote: ${remoteStatus}`;
+      osvMeta.dataset.tone = (osvStatus === 'query_failed' || remoteStatus === 'query_failed') ? 'destructive' : '';
       document.getElementById('updated-at').textContent = d.generatedAt ? `Updated ${d.generatedAt}` : 'No snapshot yet';
 
       const vEl = document.getElementById('kpi-vulns');
-      vEl.textContent = s.vulnerabilityCount ?? 0;
-      vEl.dataset.tone = (s.vulnerabilityCount ?? 0) > 0 ? 'destructive' : '';
+      vEl.textContent = osvStatus === 'query_failed' ? 'unverified' : (s.vulnerabilityCount ?? 0);
+      vEl.dataset.tone = (osvStatus === 'query_failed' || (s.vulnerabilityCount ?? 0) > 0) ? 'destructive' : '';
       const lEl = document.getElementById('kpi-licenses');
-      lEl.textContent = s.licenseAlertCount ?? 0;
-      lEl.dataset.tone = (s.licenseAlertCount ?? 0) > 0 ? 'warning' : '';
+      const licCount = s.licenseAlertCount ?? 0;
+      const licScope = d.licenseScanScope || 'not_run';
+      lEl.textContent = (licCount === 0 && licScope === 'manifests_only') ? '0 (root only)' : licCount;
+      lEl.dataset.tone = licCount > 0 ? 'warning' : '';
       document.getElementById('kpi-hotspots').textContent = s.hotspotCount ?? 0;
       const rEl = document.getElementById('kpi-revert');
       rEl.textContent = `${s.revertRatePct ?? 0}%`;

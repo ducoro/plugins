@@ -42,7 +42,7 @@ GIT_ENV_STRIP = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR',
 def run_git(repo: Path, *args: str, check: bool = False) -> tuple[int, str, str]:
     env = {k: v for k, v in os.environ.items() if k not in GIT_ENV_STRIP}
     proc = subprocess.run(
-        ['git', '-C', str(repo), *args],
+        ['git', '-c', 'core.quotepath=false', '-C', str(repo), *args],
         capture_output=True,
         text=True,
         env=env,

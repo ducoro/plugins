@@ -71,7 +71,13 @@ GIT_ENV_STRIP = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR',
 
 def run_git(repo: Path, *args: str) -> tuple[int, str, str]:
     env = {k: v for k, v in os.environ.items() if k not in GIT_ENV_STRIP}
-    proc = subprocess.run(['git', '-C', str(repo), *args], capture_output=True, text=True, env=env, check=False)
+    proc = subprocess.run(
+        ['git', '-c', 'core.quotepath=false', '-C', str(repo), *args],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
     return proc.returncode, proc.stdout, proc.stderr
 
 
@@ -159,6 +165,7 @@ def scan_diff_blockers(repo: Path, base: str | None = None, *, allow_assertion_p
     fp = compute_repo_fingerprint(repo, base=base)
     blockers = []
     current_file = ''
+    prev_file = ''
     test_assert_added: dict[str, int] = {}
     test_assert_deleted: dict[str, int] = {}
 
@@ -175,8 +182,19 @@ def scan_diff_blockers(repo: Path, base: str | None = None, *, allow_assertion_p
                     blockers.append({'rule': rule_id, 'file': file_path, 'snippet': safe_snippet})
 
     for line in fp['combinedDiff'].splitlines():
+        if line.startswith('diff --git '):
+            current_file = ''
+            prev_file = ''
+            continue
+        if line.startswith('--- a/'):
+            prev_file = line[6:].strip()
+            continue
         if line.startswith('+++ b/'):
             current_file = line[6:].strip()
+            continue
+        if line.startswith('+++ /dev/null'):
+            # Whole-file deletion: keep tracking deletions against the deleted source path
+            current_file = prev_file
             continue
         if line.startswith('+++ ') or line.startswith('--- ') or line.startswith('@@'):
             continue
