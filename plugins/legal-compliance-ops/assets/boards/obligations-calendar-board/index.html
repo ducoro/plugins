@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Obligations &amp; Renewal Calendar</title>
+  <link rel="stylesheet" href="./assets/board-ui.css" />
+</head>
+<body>
+  <main class="ui-shell" data-export-frame="main">
+    <header class="ui-header" data-mark-ignore>
+      <div>
+        <h1 id="board-title" class="ui-title">Obligations &amp; Renewal Calendar</h1>
+        <p id="board-subtitle" class="ui-subtitle">Post-signature auto-renewal cancel-notice cutoffs, surviving obligations, and vendor agreement coverage gaps.</p>
+      </div>
+      <div class="ui-toolbar">
+        <select id="urgency-filter" class="ui-select" aria-label="Filter urgency">
+          <option value="all">All contracts</option>
+          <option value="overdue">Overdue</option>
+          <option value="critical_14d">Critical (≤ 14d)</option>
+          <option value="warning_30d">Warning (≤ 30d)</option>
+          <option value="upcoming_60d">Upcoming (≤ 60d)</option>
+          <option value="healthy">Healthy (&gt; 60d)</option>
+        </select>
+        <button id="sweep-btn" class="ui-btn ui-btn-primary" data-requires-sdk>Stage Renewal Sweep</button>
+      </div>
+    </header>
+
+    <div class="ui-alert" data-bridge-status hidden></div>
+
+    <section class="ui-kpi-grid" data-card="obligations-kpis" data-card-title="Obligation Urgency Summary">
+      <article class="ui-kpi" data-mark-item="kpi-critical" data-mark-label="Overdue or <=14d cancel-notice cutoffs">
+        <span class="ui-kpi-label">Overdue / ≤14d</span>
+        <span id="kpi-critical" class="ui-kpi-value">0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-warning" data-mark-label="Warning <=30d cutoffs">
+        <span class="ui-kpi-label">Warning (≤30d)</span>
+        <span id="kpi-warning" class="ui-kpi-value">0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-upcoming" data-mark-label="Upcoming <=60d cutoffs">
+        <span class="ui-kpi-label">Upcoming (≤60d)</span>
+        <span id="kpi-upcoming" class="ui-kpi-value">0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-coverage" data-mark-label="Vendor agreement coverage gaps">
+        <span class="ui-kpi-label">Coverage Gaps</span>
+        <span id="kpi-coverage" class="ui-kpi-value">0</span>
+      </article>
+    </section>
+
+    <section class="ui-section" data-card="obligation-schedule" data-card-title="Renewal &amp; Obligation Schedule">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title">Signed Agreements &amp; Cancel-Notice Deadlines</h2>
+        <span id="sweep-meta" class="ui-muted">Not swept yet</span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Urgency</th>
+              <th>Counterparty &amp; Type</th>
+              <th>Action Cutoff</th>
+              <th>Expiry / Auto-Renew</th>
+              <th class="is-num">Days Left</th>
+              <th data-shot-hide data-requires-sdk>Action</th>
+            </tr>
+          </thead>
+          <tbody id="schedule-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ui-section" data-card="vendor-coverage" data-card-title="Vendor Agreement Coverage Matrix">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title">Counterparty Agreement Coverage &amp; Surviving Clauses</h2>
+        <span id="updated-at" class="ui-muted">Not loaded</span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Counterparty</th>
+              <th>Active Agreements</th>
+              <th>Coverage Gaps</th>
+              <th>Surviving Obligations (Expired)</th>
+            </tr>
+          </thead>
+          <tbody id="coverage-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script id="board-initial-data" type="application/json">{"generatedAt":"","asOf":"—","sweepOutcome":"not_run","summary":{"totalContracts":0,"overdue":0,"critical14d":0,"warning30d":0,"upcoming60d":0,"coverageGaps":0},"items":[],"coverage":[],"history":[]}</script>
+  <script type="module">
+    import { createBoardBridge } from './assets/board-sdk-bridge.js';
+
+    const state = { data: null, urgency: 'all', focused: '' };
+    const urgSel = document.getElementById('urgency-filter');
+    const scheduleBody = document.getElementById('schedule-body');
+    const coverageBody = document.getElementById('coverage-body');
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function urgencyBadge(u) {
+      if (u === 'overdue' || u === 'critical_14d') return 'ui-badge-destructive';
+      if (u === 'warning_30d') return 'ui-badge-warning';
+      return 'ui-badge-secondary';
+    }
+
+    function render() {
+      const d = state.data || { summary: {}, items: [], coverage: [] };
+      const s = d.summary || {};
+      const critTotal = (s.overdue ?? 0) + (s.critical14d ?? 0);
+      document.getElementById('sweep-meta').textContent = `As of ${d.asOf || '—'} · ${d.sweepOutcome || 'not_run'} · ${s.totalContracts ?? 0} total`;
+      document.getElementById('updated-at').textContent = d.generatedAt ? `Updated ${d.generatedAt}` : 'No snapshot yet';
+
+      const kCrit = document.getElementById('kpi-critical');
+      kCrit.textContent = critTotal;
+      kCrit.dataset.tone = critTotal > 0 ? 'destructive' : '';
+      const kWarn = document.getElementById('kpi-warning');
+      kWarn.textContent = s.warning30d ?? 0;
+      kWarn.dataset.tone = (s.warning30d ?? 0) > 0 ? 'warning' : '';
+      document.getElementById('kpi-upcoming').textContent = s.upcoming60d ?? 0;
+      const kCov = document.getElementById('kpi-coverage');
+      kCov.textContent = s.coverageGaps ?? 0;
+      kCov.dataset.tone = (s.coverageGaps ?? 0) > 0 ? 'warning' : '';
+
+      const filtered = (d.items || []).filter((it) => state.urgency === 'all' || it.urgency === state.urgency);
+      if (!filtered.length) {
+        scheduleBody.innerHTML = '<tr><td colspan="6"><div class="ui-empty-inline">No registered agreements match this urgency filter.</div></td></tr>';
+      } else {
+        scheduleBody.innerHTML = filtered.map((it) => {
+          const focused = state.focused === it.id ? ' focused' : '';
+          const renewLabel = it.autoRenew ? `Auto-renews (${it.noticeDays || 0}d notice)` : 'Fixed term';
+          const daysText = it.daysUntilAction === null || it.daysUntilAction === undefined ? '—' : `${it.daysUntilAction}d`;
+          return `<tr class="${focused}" data-card="contract-${esc(it.id)}" data-card-title="${esc(it.counterparty)} ${esc(it.agreementType)}" data-mark-item="contract-${esc(it.id)}" data-mark-label="${esc(it.counterparty)} (${esc(it.agreementType)})">
+            <td><span class="ui-badge ${urgencyBadge(it.urgency)}">${esc(it.urgency)}</span></td>
+            <td>
+              <div class="ui-item-title">${esc(it.counterparty)} <span class="ui-badge ui-badge-outline">${esc(it.agreementType)}</span></div>
+              <div class="ui-muted ui-mono">${esc(it.id)} · ${esc(it.owner || 'Principal')}</div>
+            </td>
+            <td>
+              <div class="ui-mono">${esc(it.actionDeadline || '—')}</div>
+              <div class="ui-muted">${esc(it.deadlineKind === 'cancel_notice_cutoff' ? 'Cancel-notice cutoff' : 'Expiry date')}</div>
+            </td>
+            <td>
+              <div class="ui-mono">${esc(it.expiryDate || '—')}</div>
+              <div class="ui-muted">${esc(renewLabel)}</div>
+            </td>
+            <td class="is-num ui-mono">${esc(daysText)}</td>
+            <td data-shot-hide data-requires-sdk><button class="ui-btn ui-btn-xs ui-btn-ghost" data-requires-sdk data-act="notice" data-id="${esc(it.id)}">Prepare Action</button></td>
+          </tr>`;
+        }).join('');
+      }
+
+      const cov = d.coverage || [];
+      if (!cov.length) {
+        coverageBody.innerHTML = '<tr><td colspan="4"><div class="ui-empty-inline">No counterparty coverage records yet.</div></td></tr>';
+      } else {
+        coverageBody.innerHTML = cov.map((c) => {
+          const activeBadges = (c.activeAgreementTypes || []).length
+            ? c.activeAgreementTypes.map((t) => `<span class="ui-badge ui-badge-secondary">${esc(t)}</span>`).join(' ')
+            : '<span class="ui-muted">None</span>';
+          const gapBadges = (c.coverageGaps || []).length
+            ? c.coverageGaps.map((g) => `<span class="ui-badge ui-badge-warning">${esc(g)}</span>`).join(' ')
+            : '<span class="ui-muted">Complete</span>';
+          const surv = (c.expiredWithSurvivingObligations || []).length
+            ? c.expiredWithSurvivingObligations.map((x) => `${x.agreementType} (${x.expiryDate}): ${(x.survivingObligations || []).join(', ')}`).join('; ')
+            : '—';
+          return `<tr data-card="coverage-${esc(c.counterparty)}" data-card-title="Coverage: ${esc(c.counterparty)}" data-mark-item="coverage-${esc(c.counterparty)}" data-mark-label="${esc(c.counterparty)} coverage">
+            <td><strong>${esc(c.counterparty)}</strong></td>
+            <td>${activeBadges}</td>
+            <td>${gapBadges}</td>
+            <td class="ui-muted">${esc(surv)}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      bridge.updateWriteControls();
+    }
+
+    const bridge = createBoardBridge({
+      boardId: 'obligations-calendar-board',
+      defaultView: { urgency: 'all' },
+      onData: (data) => { state.data = data; render(); },
+      onApplyView: (v) => { state.urgency = v.urgency || 'all'; urgSel.value = state.urgency; render(); },
+      getView: () => ({ urgency: state.urgency }),
+      commands: {
+        filterUrgency: {
+          describe: 'Filter agreements by urgency (all|overdue|critical_14d|warning_30d|upcoming_60d|healthy)',
+          params: { urgency: 'string' },
+          run: ({ urgency }) => {
+            if (!['all', 'overdue', 'critical_14d', 'warning_30d', 'upcoming_60d', 'healthy'].includes(urgency)) throw new Error('Invalid urgency');
+            state.urgency = urgency;
+            urgSel.value = urgency;
+            render();
+            return { urgency };
+          },
+        },
+        focusContract: {
+          describe: 'Highlight and scroll to a signed agreement row by id',
+          params: { id: 'string' },
+          run: ({ id }) => {
+            if (typeof id !== 'string' || !id.trim()) throw new Error('id is required');
+            state.focused = id.trim();
+            render();
+            document.querySelector(`[data-card="contract-${CSS.escape(state.focused)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return { focused: state.focused };
+          },
+        },
+        resetFilters: {
+          describe: 'Reset urgency filter and focus',
+          params: {},
+          run: () => { state.urgency = 'all'; state.focused = ''; urgSel.value = 'all'; render(); return { reset: true }; },
+        },
+      },
+    });
+
+    urgSel.addEventListener('change', () => { state.urgency = urgSel.value; render(); bridge.persistView(); });
+    document.getElementById('sweep-btn').addEventListener('click', (e) => {
+      bridge.stageDraft('Run obligation_ledger.py sweep and refresh obligations-calendar-board; summarize any overdue or <=30d cancel-notice cutoffs.', e.currentTarget);
+    });
+    scheduleBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-act="notice"]');
+      if (!btn) return;
+      const it = (state.data?.items || []).find((x) => x.id === btn.dataset.id);
+      if (it) bridge.stageDraft(`Draft a renewal review or non-renewal notice plan for "${it.counterparty}" (${it.agreementType}, cutoff ${it.actionDeadline}) and wait for my approval before sending anything.`, btn);
+    });
+
+    bridge.start();
+  </script>
+</body>
+</html>

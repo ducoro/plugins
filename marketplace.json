@@ -48,6 +48,15 @@
       },
       "description": "Long-term software repository stewardship combining fast Git blast-radius audits, live OSV supply-chain checks across Bun/npm/Yarn/pnpm/Python/Rust/Go lockfiles, drift-proof SHA approval gates, external release platform protocols, and quiet monitoring boards.",
       "category": "Software Engineering"
+    },
+    {
+      "name": "legal-compliance-ops",
+      "source": {
+        "source": "local",
+        "path": "./plugins/legal-compliance-ops"
+      },
+      "description": "Contract review, stealth redline diffing, NDA triage, and post-signature renewal/obligation monitoring using native OOXML diffing, quote-grounded review gates, isolated adversarial blind review, hash-pinned outbound locks, and quiet shadcn/ui boards.",
+      "category": "Legal & Compliance"
     }
   ]
 }
