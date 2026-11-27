@@ -57,6 +57,15 @@
       },
       "description": "Contract review, stealth redline diffing, NDA triage, and post-signature renewal/obligation monitoring using native OOXML diffing, quote-grounded review gates, isolated adversarial blind review, hash-pinned outbound locks, and quiet shadcn/ui boards.",
       "category": "Legal & Compliance"
+    },
+    {
+      "name": "sales-pipeline-ops",
+      "source": {
+        "source": "local",
+        "path": "./plugins/sales-pipeline-ops"
+      },
+      "description": "Pre-sale pipeline operations, CRM hygiene, Decimal quote and RFP Go/No-Go pricing, 3D lead triage, tamper-proof outreach and leak guards, win/loss comparable tracking, and quiet shadcn/ui sales boards.",
+      "category": "Sales & Revenue"
     }
   ]
 }

@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quotes, RFP Go/No-Go &amp; Win/Loss Board</title>
+  <link rel="stylesheet" href="./assets/board-ui.css" />
+</head>
+<body>
+  <main class="ui-shell" data-export-frame="main">
+    <header class="ui-header" data-mark-ignore>
+      <div>
+        <h1 id="board-title" class="ui-title">Quotes, RFP Go/No-Go &amp; Win/Loss Board</h1>
+        <p id="board-subtitle" class="ui-subtitle">Exact Decimal pricing breakdowns, explicit scope exclusions, 7-item quote &amp; 5-item RFP checklists, approval locks, and win/loss comparables.</p>
+      </div>
+      <div class="ui-toolbar">
+        <select id="quote-select" class="ui-select" aria-label="Select quote" hidden></select>
+        <button id="blind-review-btn" class="ui-btn ui-btn-primary" data-requires-sdk>Stage Blind Review</button>
+      </div>
+    </header>
+
+    <div class="ui-alert" data-bridge-status hidden></div>
+    <div id="blocker-alert" class="ui-alert" data-tone="error" data-card="quote-blocker-alert" data-card-title="Blocking Quote Issues" hidden></div>
+    <div id="warning-alert" class="ui-alert" data-tone="warn" data-card="quote-warning-alert" data-card-title="Pricing Variance Warnings" hidden></div>
+
+    <section class="ui-kpi-grid" data-card="quote-kpis" data-card-title="Quote Summary">
+      <article class="ui-kpi" data-mark-item="kpi-total" data-mark-label="Quote grand total">
+        <span class="ui-kpi-label">Grand Total</span>
+        <span id="kpi-total" class="ui-kpi-value">0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-deposit" data-mark-label="Deposit percentage">
+        <span class="ui-kpi-label">Deposit Terms</span>
+        <span id="kpi-deposit" class="ui-kpi-value">0%</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-blockers" data-mark-label="Active quote blockers">
+        <span class="ui-kpi-label">Gate Blockers</span>
+        <span id="kpi-blockers" class="ui-kpi-value">0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-winrate" data-mark-label="Historical win rate">
+        <span class="ui-kpi-label">Historical Win Rate</span>
+        <span id="kpi-winrate" class="ui-kpi-value">—</span>
+      </article>
+    </section>
+
+    <section class="ui-section" data-card="quote-lines" data-card-title="Pricing Lines &amp; Scope Exclusions">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title">Client-Visible Pricing Breakdown</h2>
+        <span id="quote-meta" class="ui-muted ui-mono">No quote loaded</span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Line Item</th>
+              <th>SKU</th>
+              <th class="is-num">Qty</th>
+              <th class="is-num">Unit Price</th>
+              <th class="is-num">Line Total</th>
+            </tr>
+          </thead>
+          <tbody id="lines-body"></tbody>
+        </table>
+      </div>
+      <div id="totals-box" class="ui-quote ui-mono" hidden></div>
+      <div id="exclusions-box" class="ui-quote" hidden></div>
+    </section>
+
+    <section class="ui-section" data-card="quote-checklists" data-card-title="Quote &amp; RFP Go/No-Go Checklists">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title">Explicit Screening Checklists (Quote 7-Item &amp; RFP Go/No-Go)</h2>
+        <span id="blind-meta" class="ui-muted">Blind review: not required</span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Form</th>
+              <th>Check Item</th>
+              <th>Status</th>
+              <th>Evidence / Note</th>
+            </tr>
+          </thead>
+          <tbody id="checks-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ui-section" data-card="quote-approvals" data-card-title="Outbound Approval Locks">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title">Hash-Pinned Outbound Approval Locks</h2>
+        <span id="updated-at" class="ui-muted">Not loaded</span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Action</th>
+              <th>Recipient</th>
+              <th>Approved By &amp; Waiver</th>
+              <th>Outbound SHA</th>
+              <th>Lock State</th>
+            </tr>
+          </thead>
+          <tbody id="approvals-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ui-section" data-card="winloss-comparables" data-card-title="Win / Loss Comparable Ledger">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title">Win / Loss Comparable History</h2>
+        <span id="wl-meta" class="ui-muted">0 records</span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Outcome</th>
+              <th>Account &amp; Category</th>
+              <th class="is-num">Final Price</th>
+              <th class="is-num">Competitor Price</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody id="wl-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script id="board-initial-data" type="application/json">{"generatedAt":"","activeQuoteId":"","quotes":[],"quoteId":"—","dealId":"—","title":"No Quote Loaded","account":"—","currency":"USD","validUntil":"—","quoteTier":"—","goNoGoVerdict":"N/A","passed":false,"blindReviewRequired":false,"independentReviewCleared":false,"pricing":{},"lineBreakdown":[],"notIncluded":[],"customerVisibleAssumptions":[],"checklists":[],"blockers":[],"warnings":[],"approvals":[],"summary":{"grandTotal":"0.00","depositPct":"0.00","isPartialTotal":false,"blockerCount":0,"checklistIssueCount":0,"validApprovalCount":0},"winLoss":{"totalRecords":0,"wonCount":0,"lostCount":0,"winRatePct":null,"recent":[]}}</script>
+  <script type="module">
+    import { createBoardBridge } from './assets/board-sdk-bridge.js';
+
+    const state = { root: null, activeQuoteId: '' };
+    const qSel = document.getElementById('quote-select');
+    const linesBody = document.getElementById('lines-body');
+    const checksBody = document.getElementById('checks-body');
+    const approvalsBody = document.getElementById('approvals-body');
+    const wlBody = document.getElementById('wl-body');
+
+    const ACTION_LABELS = { send_quote: 'Send Quote', send_outreach: 'Send Outreach', update_crm: 'Update CRM', approve_discount: 'Approve Discount' };
+    const STATUS_LABELS = { pass: 'Pass', flag: 'Flag', fail: 'Fail' };
+    const OUTCOME_LABELS = { won: 'Won', lost: 'Lost', no_response: 'No Response' };
+    const GONOGO_LABELS = { GO: 'Go', CONDITIONAL_GO: 'Conditional Go', 'NO-BID': 'No-Bid', 'N/A': 'N/A' };
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function humanKey(k) {
+      return String(k || '').replace(/_/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
+    }
+    function currentQuote() {
+      const root = state.root || {};
+      const qs = Array.isArray(root.quotes) && root.quotes.length ? root.quotes : null;
+      if (!qs) return root;
+      return qs.find((x) => x.quoteId === state.activeQuoteId) || qs[0];
+    }
+
+    function render() {
+      const root = state.root || {};
+      const qs = Array.isArray(root.quotes) ? root.quotes : [];
+      if (qs.length > 1) {
+        qSel.hidden = false;
+        qSel.innerHTML = qs.map((x) => `<option value="${esc(x.quoteId)}">${esc(x.quoteId)} · ${esc(x.title)} (${esc(x.quoteTier)})</option>`).join('');
+        qSel.value = currentQuote().quoteId || qs[0].quoteId;
+      } else {
+        qSel.hidden = true;
+      }
+
+      const q = currentQuote() || { pricing: {}, summary: {}, lineBreakdown: [], checklists: [], approvals: [], blockers: [], warnings: [] };
+      const p = q.pricing || {};
+      const s = q.summary || {};
+      const wl = root.winLoss || { recent: [] };
+      const cur = q.currency || 'USD';
+
+      document.getElementById('board-title').textContent = `${q.title || 'Quotes & Win/Loss'} — ${q.quoteTier || '—'}`;
+      document.getElementById('board-subtitle').textContent = `Account: ${q.account || '—'} · Valid Until: ${q.validUntil || '—'} · Go/No-Go: ${GONOGO_LABELS[q.goNoGoVerdict] || q.goNoGoVerdict || 'N/A'}`;
+      document.getElementById('quote-meta').textContent = `Quote ${q.quoteId || '—'} · Tax ${p.taxRatePct ?? '0'}% (${p.taxInclusive ? 'inclusive' : 'exclusive'}) · Discount ${p.discountPct ?? '0'}%`;
+      document.getElementById('blind-meta').textContent = !q.blindReviewRequired
+        ? 'Adversarial blind review: not required'
+        : q.independentReviewCleared
+          ? 'Adversarial blind review: cleared'
+          : 'Adversarial blind review: pending';
+      document.getElementById('updated-at').textContent = root.generatedAt ? `Updated ${root.generatedAt}` : 'No snapshot yet';
+
+      const bAlert = document.getElementById('blocker-alert');
+      const blkCount = s.blockerCount ?? (q.blockers || []).length;
+      if ((q.blockers || []).length) {
+        bAlert.hidden = false;
+        bAlert.textContent = `Gate blockers (${q.blockers.length}): ` + q.blockers.map((b) => b.message || b.code).join(' · ');
+      } else {
+        bAlert.hidden = true;
+      }
+
+      const wAlert = document.getElementById('warning-alert');
+      if ((q.warnings || []).length) {
+        wAlert.hidden = false;
+        wAlert.textContent = `Pricing warnings (${q.warnings.length}): ` + q.warnings.map((w) => w.message || w.code).join(' · ');
+      } else {
+        wAlert.hidden = true;
+      }
+
+      const partialTag = (s.isPartialTotal || p.isPartialTotal) ? ' (Partial)' : '';
+      document.getElementById('kpi-total').textContent = `${cur} ${s.grandTotal ?? p.grandTotal ?? '0.00'}${partialTag}`;
+      document.getElementById('kpi-deposit').textContent = `${s.depositPct ?? p.depositPct ?? '0'}%`;
+      const kBlk = document.getElementById('kpi-blockers');
+      kBlk.textContent = blkCount;
+      kBlk.dataset.tone = blkCount > 0 ? 'destructive' : '';
+      document.getElementById('kpi-winrate').textContent = wl.winRatePct ? `${wl.winRatePct}%` : '—';
+
+      const lines = q.lineBreakdown || [];
+      if (!lines.length) {
+        linesBody.innerHTML = '<tr><td colspan="5"><div class="ui-empty-inline">No pricing lines loaded yet.</div></td></tr>';
+      } else {
+        linesBody.innerHTML = lines.map((ln) => `<tr>
+          <td>${esc(ln.description)}</td>
+          <td class="ui-mono ui-muted">${esc(ln.sku || '—')}</td>
+          <td class="is-num ui-mono">${esc(ln.qty)}</td>
+          <td class="is-num ui-mono">${ln.unitPrice === 'MISSING_RATE' ? '<span class="ui-badge ui-badge-destructive">Missing Rate</span>' : `${esc(cur)} ${esc(ln.unitPrice)}`}</td>
+          <td class="is-num ui-mono">${ln.lineTotal === '—' || ln.lineTotal === 'TBD' ? esc(ln.lineTotal) : `${esc(cur)} ${esc(ln.lineTotal)}`}</td>
+        </tr>`).join('');
+      }
+
+      const totBox = document.getElementById('totals-box');
+      if (p.grandTotal) {
+        totBox.hidden = false;
+        totBox.textContent = `Subtotal ${cur} ${p.subtotal || '0.00'} · Discount -${cur} ${p.discountAmount || '0.00'} (${p.discountPct || '0'}%) · Net ${cur} ${p.netBeforeTax || '0.00'} · Tax ${cur} ${p.taxAmount || '0.00'} · Grand Total ${cur} ${p.grandTotal}${partialTag} · Deposit ${cur} ${p.depositAmount || '0.00'} · Balance ${cur} ${p.balanceDue || '0.00'}`;
+      } else {
+        totBox.hidden = true;
+      }
+
+      const exBox = document.getElementById('exclusions-box');
+      if ((q.notIncluded || []).length || (q.customerVisibleAssumptions || []).length) {
+        exBox.hidden = false;
+        const ni = (q.notIncluded || []).length ? `<strong>Not Included:</strong> ${esc(q.notIncluded.join('; '))}` : '';
+        const ca = (q.customerVisibleAssumptions || []).length ? `<strong>Assumptions:</strong> ${esc(q.customerVisibleAssumptions.join('; '))}` : '';
+        exBox.innerHTML = [ni, ca].filter(Boolean).join('<br>');
+      } else {
+        exBox.hidden = true;
+      }
+
+      const checks = q.checklists || [];
+      if (!checks.length) {
+        checksBody.innerHTML = '<tr><td colspan="4"><div class="ui-empty-inline">Quote checklists not yet populated.</div></td></tr>';
+      } else {
+        checksBody.innerHTML = checks.map((c) => {
+          const st = String(c.status || '').toLowerCase();
+          const badge = st === 'fail' ? 'ui-badge-destructive' : st === 'flag' ? 'ui-badge-warning' : 'ui-badge-secondary';
+          const slug = String(c.group || 'check').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+          return `<tr data-card="checklist-${esc(slug)}-${esc(c.key)}" data-card-title="${esc(humanKey(c.key))}" data-mark-item="checklist-${esc(slug)}-${esc(c.key)}" data-mark-label="${esc(c.group)}: ${esc(humanKey(c.key))}">
+            <td><span class="ui-badge ui-badge-outline">${esc(c.group)}</span></td>
+            <td><div>${esc(humanKey(c.key))}</div><div class="ui-muted ui-mono">${esc(c.key)}</div></td>
+            <td><span class="ui-badge ${badge}">${esc(STATUS_LABELS[st] || c.status)}</span></td>
+            <td class="ui-muted">${esc(c.note || '—')}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      const aps = q.approvals || [];
+      if (!aps.length) {
+        approvalsBody.innerHTML = '<tr><td colspan="5"><div class="ui-empty-inline">No human outbound approvals recorded for this quote yet.</div></td></tr>';
+      } else {
+        approvalsBody.innerHTML = aps.map((ap) => {
+          const tone = ap.status === 'valid' ? 'ui-badge-secondary' : 'ui-badge-destructive';
+          const label = ap.status === 'valid' ? 'Valid' : 'Invalidated (Changed)';
+          const actLabel = ACTION_LABELS[ap.action] || ap.action;
+          const waiverHtml = ap.waiverReason
+            ? `<div class="ui-muted" style="margin-top:4px;"><span class="ui-badge ui-badge-warning">Waived</span> ${esc(ap.waiverReason)}</div>`
+            : '';
+          return `<tr data-card="approval-${esc(ap.key)}" data-card-title="Approval: ${esc(actLabel)}" data-mark-item="approval-${esc(ap.key)}" data-mark-label="${esc(actLabel)}">
+            <td><strong>${esc(actLabel)}</strong></td>
+            <td class="ui-mono">${esc(ap.recipientEmail || '—')}</td>
+            <td><div>${esc(ap.approvedBy)}</div>${waiverHtml}</td>
+            <td class="ui-mono">${esc(ap.outboundSha)}</td>
+            <td><span class="ui-badge ${tone}">${esc(label)}</span></td>
+          </tr>`;
+        }).join('');
+      }
+
+      const recent = wl.recent || [];
+      document.getElementById('wl-meta').textContent = `${wl.totalRecords ?? 0} total (${wl.wonCount ?? 0} won · ${wl.lostCount ?? 0} lost)`;
+      if (!recent.length) {
+        wlBody.innerHTML = '<tr><td colspan="5"><div class="ui-empty-inline">No win/loss comparable outcomes recorded yet.</div></td></tr>';
+      } else {
+        wlBody.innerHTML = recent.map((r, idx) => {
+          const badge = r.outcome === 'won' ? 'ui-badge-secondary' : r.outcome === 'lost' ? 'ui-badge-destructive' : 'ui-badge-outline';
+          const cid = `wl-${idx + 1}-${r.quoteId || 'item'}`;
+          return `<tr data-card="${esc(cid)}" data-card-title="${esc(r.account || r.quoteId)}" data-mark-item="${esc(cid)}" data-mark-label="${esc(r.account || r.quoteId)} (${esc(OUTCOME_LABELS[r.outcome] || r.outcome)})">
+            <td><span class="ui-badge ${badge}">${esc(OUTCOME_LABELS[r.outcome] || r.outcome)}</span></td>
+            <td><strong>${esc(r.account || '—')}</strong> <span class="ui-muted">· ${esc(r.category || 'general')}</span></td>
+            <td class="is-num ui-mono">${esc(r.currency || cur)} ${esc(r.finalPrice)}</td>
+            <td class="is-num ui-mono">${r.competitorPrice ? `${esc(r.currency || cur)} ${esc(r.competitorPrice)}` : '—'}</td>
+            <td class="ui-muted">${esc(r.reason || '—')}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      bridge.updateWriteControls();
+    }
+
+    const bridge = createBoardBridge({
+      boardId: 'quotes-and-winloss-board',
+      defaultView: { quoteId: '' },
+      onData: (data) => {
+        state.root = data;
+        const qs = Array.isArray(data?.quotes) ? data.quotes : [];
+        if (!state.activeQuoteId || (qs.length && !qs.some((x) => x.quoteId === state.activeQuoteId))) {
+          state.activeQuoteId = data?.activeQuoteId || data?.quoteId || '';
+        }
+        render();
+      },
+      onApplyView: (v) => {
+        const qs = Array.isArray(state.root?.quotes) ? state.root.quotes : [];
+        if (v.quoteId && (!qs.length || qs.some((x) => x.quoteId === v.quoteId))) {
+          state.activeQuoteId = v.quoteId;
+        }
+        render();
+      },
+      getView: () => ({ quoteId: state.activeQuoteId }),
+      commands: {
+        selectQuote: {
+          describe: 'Switch active quote displayed on the board by quoteId',
+          params: { quoteId: 'string' },
+          run: ({ quoteId }) => {
+            const qs = Array.isArray(state.root?.quotes) ? state.root.quotes : [];
+            if (!qs.some((x) => x.quoteId === quoteId)) throw new Error(`Unknown quoteId: ${quoteId}`);
+            state.activeQuoteId = quoteId;
+            render();
+            return { quoteId };
+          },
+        },
+        resetFilters: {
+          describe: 'Reset to default latest quote',
+          params: {},
+          run: () => { state.activeQuoteId = state.root?.activeQuoteId || ''; render(); return { reset: true }; },
+        },
+      },
+    });
+
+    qSel.addEventListener('change', () => { state.activeQuoteId = qSel.value; render(); bridge.persistView(); });
+    document.getElementById('blind-review-btn').addEventListener('click', (e) => {
+      const qid = currentQuote()?.quoteId || 'current-quote';
+      bridge.stageDraft(`Run isolated read-only 3-lens adversarial blind review on quote "${qid}", re-run quote_pricing_engine.py evaluate, and refresh quotes-and-winloss-board.`, e.currentTarget);
+    });
+
+    bridge.start();
+  </script>
+</body>
+</html>

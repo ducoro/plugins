@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pipeline Radar &amp; Hygiene Board</title>
+  <link rel="stylesheet" href="./assets/board-ui.css" />
+</head>
+<body>
+  <main class="ui-shell" data-export-frame="main">
+    <header class="ui-header" data-mark-ignore>
+      <div>
+        <h1 id="board-title" class="ui-title">Pipeline Radar &amp; Hygiene Board</h1>
+        <p id="board-subtitle" class="ui-subtitle">CRM hygiene alerts, signal-adjusted close probabilities, 45-day renewal windows, and 3D lead triage.</p>
+      </div>
+      <div class="ui-toolbar">
+        <select id="health-filter" class="ui-select" aria-label="Filter deal health">
+          <option value="all">All deals</option>
+          <option value="RED">RED — At Risk</option>
+          <option value="YELLOW">YELLOW — Needs Hygiene</option>
+          <option value="GREEN">GREEN — Healthy</option>
+          <option value="CLOSED">Closed</option>
+        </select>
+        <button id="sweep-btn" class="ui-btn ui-btn-primary" data-requires-sdk>Stage Pipeline Sweep</button>
+      </div>
+    </header>
+
+    <div class="ui-alert" data-bridge-status hidden></div>
+    <div id="anomaly-alert" class="ui-alert" data-tone="error" data-card="lead-anomaly-alert" data-card-title="Inbound Lead Gate Alerts" hidden></div>
+
+    <section class="ui-kpi-grid" data-card="pipeline-kpis" data-card-title="Quarter Pipeline Summary">
+      <article class="ui-kpi" data-mark-item="kpi-commit" data-mark-label="Booked plus Commit total">
+        <span class="ui-kpi-label">Commit Total</span>
+        <span id="kpi-commit" class="ui-kpi-value">0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-coverage" data-mark-label="Open pipeline coverage ratio">
+        <span class="ui-kpi-label">Coverage Ratio</span>
+        <span id="kpi-coverage" class="ui-kpi-value">—</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-red" data-mark-label="At-risk open deals">
+        <span class="ui-kpi-label">At-Risk Deals</span>
+        <span id="kpi-red" class="ui-kpi-value">0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-renewals" data-mark-label="45-day renewal cutoffs">
+        <span class="ui-kpi-label">45d Renewal Alerts</span>
+        <span id="kpi-renewals" class="ui-kpi-value">0</span>
+      </article>
+    </section>
+
+    <section class="ui-section" data-card="deal-hygiene" data-card-title="Active Opportunities &amp; Hygiene">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title">Opportunities, Signal-Adjusted Odds &amp; Hygiene Flags</h2>
+        <span id="sweep-meta" class="ui-muted">Not swept yet</span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Health</th>
+              <th>Account &amp; Deal</th>
+              <th>Stage &amp; Forecast</th>
+              <th class="is-num">Amount</th>
+              <th class="is-num">CRM → Adj Odds</th>
+              <th>Hygiene, Next Step &amp; Renewal</th>
+              <th data-shot-hide data-requires-sdk>Action</th>
+            </tr>
+          </thead>
+          <tbody id="deals-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ui-section" data-card="lead-triage" data-card-title="Prioritized 3D Lead Queue">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title">Prioritized Lead Queue (Fit 40% · Signal 40% · Reach 20%)</h2>
+        <span id="leads-meta" class="ui-muted">No leads triaged</span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Tier</th>
+              <th>Company &amp; Contact</th>
+              <th class="is-num">Score</th>
+              <th>Grounded Signal &amp; Source</th>
+            </tr>
+          </thead>
+          <tbody id="leads-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script id="board-initial-data" type="application/json">{"generatedAt":"","asOf":"—","currency":"USD","mixedCurrencies":false,"sweepOutcome":"not_run","summary":{"totalDeals":0,"openDeals":0,"redDeals":0,"yellowDeals":0,"stalledCount":0,"hygieneIssueCount":0,"renewalAlertCount":0,"quota":"0.00","booked":"0.00","commitTotal":"0.00","bestCaseTotal":"0.00","openPipelineTotal":"0.00","weightedOpenPipeline":"0.00","gapToQuota":"0.00","coverageRatio":"N/A"},"hygieneCounts":{},"renewalAlerts":[],"deals":[],"leads":{"formLoopAnomaly":false,"anomalyReason":"","prioritizedCount":0,"blockedCount":0,"droppedCount":0,"blockers":[],"items":[],"blockedItems":[]},"history":[]}</script>
+  <script type="module">
+    import { createBoardBridge } from './assets/board-sdk-bridge.js';
+
+    const state = { data: null, health: 'all', focused: '' };
+    const healthSel = document.getElementById('health-filter');
+    const dealsBody = document.getElementById('deals-body');
+    const leadsBody = document.getElementById('leads-body');
+
+    const FLAG_LABELS = {
+      missing_or_zero_amount: 'Missing / $0 Amount',
+      past_close_date: 'Past Close Date',
+      missing_close_date: 'Missing Close Date',
+      stale_close_date: 'Stale Close Date',
+      missing_next_step: 'Blank Next Step',
+      stale_next_step: 'Stale Next Step',
+      inactive_14d: 'Inactive ≥14d',
+      no_activity_logged: 'No Activity Logged',
+      stage_aged_stuck: 'Stuck in Stage',
+      single_threaded: 'Single-Threaded',
+      stage_ahead_of_evidence: 'Stage Ahead of Evidence',
+      incomplete_qualification: 'Qualification Incomplete',
+      invalid_qualification_checklist: 'Invalid Qualification Form',
+      renewal_window_45d: 'Renewal Cutoff ≤45d',
+    };
+    const OUTCOME_LABELS = {
+      material_change: 'Material Change', no_material_change: 'No Material Change', not_run: 'Live Snapshot',
+    };
+    const LEAD_TIER_LABELS = { HOT: 'Hot', WARM: 'Warm', COLD_QUALIFIED: 'Cold Qualified', BLOCKED: 'Blocked', DROPPED: 'Dropped' };
+    const HEALTH_LABELS = { RED: 'RED', YELLOW: 'YELLOW', GREEN: 'GREEN', CLOSED: 'Closed' };
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function tierBadge(t) {
+      if (t === 'RED' || t === 'HOT' || t === 'BLOCKED') return 'ui-badge-destructive';
+      if (t === 'YELLOW' || t === 'WARM') return 'ui-badge-warning';
+      return 'ui-badge-secondary';
+    }
+
+    function render() {
+      const d = state.data || { summary: {}, deals: [], leads: { items: [], blockers: [] } };
+      const s = d.summary || {};
+      const cur = d.currency || 'USD';
+      const outcome = OUTCOME_LABELS[d.sweepOutcome] || d.sweepOutcome || 'Live Snapshot';
+      const quotaNote = Number(s.quota || 0) > 0 ? ` · Quota ${cur} ${s.quota} (Gap ${cur} ${s.gapToQuota})` : '';
+      document.getElementById('sweep-meta').textContent = `As of ${d.asOf || '—'} · ${outcome} · ${s.openDeals ?? 0} open / ${s.totalDeals ?? 0} total${quotaNote}`;
+
+      document.getElementById('kpi-commit').textContent = `${cur} ${s.commitTotal ?? '0.00'}`;
+      document.getElementById('kpi-coverage').textContent = s.coverageRatio && s.coverageRatio !== 'N/A' ? `${s.coverageRatio}x` : '—';
+      const kRed = document.getElementById('kpi-red');
+      kRed.textContent = s.redDeals ?? 0;
+      kRed.dataset.tone = (s.redDeals ?? 0) > 0 ? 'destructive' : '';
+      const kRen = document.getElementById('kpi-renewals');
+      kRen.textContent = s.renewalAlertCount ?? 0;
+      kRen.dataset.tone = (s.renewalAlertCount ?? 0) > 0 ? 'warning' : '';
+
+      const anom = document.getElementById('anomaly-alert');
+      const alertMsgs = [];
+      if (d.leads?.formLoopAnomaly) {
+        alertMsgs.push(`Inbound form-loop spike halted (${d.leads.anomalyReason || 'near-duplicate batch'})`);
+      }
+      const ungroundedCnt = (d.leads?.blockedCount ?? 0);
+      if (ungroundedCnt > 0) {
+        alertMsgs.push(`${ungroundedCnt} lead(s) blocked for ungrounded signals (missing date/source)`);
+      }
+      if (d.mixedCurrencies) {
+        alertMsgs.push('Mixed deal currencies present in pipeline — verify FX before rollup');
+      }
+      if (alertMsgs.length) {
+        anom.hidden = false;
+        anom.textContent = alertMsgs.join(' · ');
+      } else {
+        anom.hidden = true;
+      }
+
+      const dealCols = bridge.hasSdkControls() ? 7 : 6;
+      const filtered = (d.deals || []).filter((x) => state.health === 'all' || x.health === state.health);
+      if (!filtered.length) {
+        dealsBody.innerHTML = `<tr><td colspan="${dealCols}"><div class="ui-empty-inline">No opportunities match this health filter.</div></td></tr>`;
+      } else {
+        dealsBody.innerHTML = filtered.map((deal) => {
+          const focused = state.focused === deal.id ? ' focused' : '';
+          const flagsHtml = (deal.hygieneFlags || []).length
+            ? deal.hygieneFlags.map((f) => `<span class="ui-badge ${['past_close_date', 'stage_ahead_of_evidence', 'missing_or_zero_amount', 'renewal_window_45d'].includes(f) ? 'ui-badge-destructive' : 'ui-badge-warning'}">${esc(FLAG_LABELS[f] || f)}</span>`).join(' ')
+            : '<span class="ui-muted">Clean</span>';
+          const crmP = esc(deal.crmProbability);
+          const adjP = esc(deal.adjustedProbability);
+          const probDelta = deal.adjustedProbability !== deal.crmProbability
+            ? `${crmP}% → <strong>${adjP}%</strong>`
+            : `${adjP}%`;
+          const renLine = deal.renewalNoticeDeadline
+            ? `<div class="ui-muted ui-mono" style="margin-top:4px;">Renewal cutoff: ${esc(deal.renewalNoticeDeadline)} (${esc(deal.renewalDaysLeft)}d)</div>`
+            : '';
+          const nextLine = deal.nextStep
+            ? `<div class="ui-muted" style="margin-top:4px;">Next: ${esc(deal.nextStep)}</div>`
+            : '';
+          return `<tr class="${focused}" data-card="deal-${esc(deal.id)}" data-card-title="${esc(deal.account)} — ${esc(deal.name)}" data-mark-item="deal-${esc(deal.id)}" data-mark-label="${esc(deal.account)} (${esc(deal.stage)})">
+            <td><span class="ui-badge ${tierBadge(deal.health)}">${esc(HEALTH_LABELS[deal.health] || deal.health)}</span></td>
+            <td>
+              <div class="ui-item-title">${esc(deal.account)}</div>
+              <div class="ui-muted">${esc(deal.name)} · <span class="ui-mono">${esc(deal.id)}</span></div>
+            </td>
+            <td>
+              <div>${esc(deal.stage)} <span class="ui-badge ui-badge-outline">${esc(deal.forecastCategory)}</span></div>
+              <div class="ui-muted ui-mono">Close ${esc(deal.closeDate || '—')}</div>
+            </td>
+            <td class="is-num ui-mono">${esc(deal.currency || cur)} ${esc(deal.amount)}</td>
+            <td class="is-num ui-mono">${probDelta}</td>
+            <td><div>${flagsHtml}</div>${nextLine}${renLine}</td>
+            <td data-shot-hide data-requires-sdk><button class="ui-btn ui-btn-xs ui-btn-ghost" data-requires-sdk data-act="review" data-id="${esc(deal.id)}">Review</button></td>
+          </tr>`;
+        }).join('');
+      }
+
+      const leads = [...(d.leads?.items || []), ...(d.leads?.blockedItems || [])];
+      document.getElementById('leads-meta').textContent = `${d.leads?.prioritizedCount ?? 0} prioritized · ${d.leads?.blockedCount ?? 0} blocked · ${d.leads?.droppedCount ?? 0} dropped (<4.0)`;
+      if (!leads.length) {
+        leadsBody.innerHTML = '<tr><td colspan="4"><div class="ui-empty-inline">No prioritized leads loaded yet.</div></td></tr>';
+      } else {
+        leadsBody.innerHTML = leads.map((ld) => {
+          const cap = ld.counterPatternCapped ? ' <span class="ui-badge ui-badge-warning">Fit Capped</span>' : '';
+          const ung = ld.ungrounded ? ' <span class="ui-badge ui-badge-destructive">Ungrounded Signal</span>' : '';
+          return `<tr data-card="lead-${esc(ld.id)}" data-card-title="${esc(ld.company)}" data-mark-item="lead-${esc(ld.id)}" data-mark-label="${esc(ld.company)} (${esc(ld.score)})">
+            <td><span class="ui-badge ${tierBadge(ld.tier)}">${esc(LEAD_TIER_LABELS[ld.tier] || ld.tier)}</span></td>
+            <td>
+              <div class="ui-item-title">${esc(ld.company)}${cap}${ung}</div>
+              <div class="ui-muted">${esc(ld.contact || '—')} · <span class="ui-mono">${esc(ld.email || ld.domain || '—')}</span></div>
+            </td>
+            <td class="is-num ui-mono"><strong>${esc(ld.score)}</strong><div class="ui-muted">F${esc(ld.fit)} S${esc(ld.signal)} R${esc(ld.reachability)}</div></td>
+            <td>
+              <div>${esc(ld.signalSummary || 'Cold outreach — no specific trigger')}</div>
+              <div class="ui-muted ui-mono">${esc(ld.signalDate || '—')} · ${esc(ld.signalSource || 'Missing source')}</div>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+      bridge.updateWriteControls();
+    }
+
+    const bridge = createBoardBridge({
+      boardId: 'pipeline-radar-board',
+      defaultView: { health: 'all' },
+      onData: (data) => { state.data = data; render(); },
+      onApplyView: (v) => { state.health = v.health || 'all'; healthSel.value = state.health; render(); },
+      getView: () => ({ health: state.health }),
+      commands: {
+        filterHealth: {
+          describe: 'Filter opportunities by health (all|RED|YELLOW|GREEN|CLOSED)',
+          params: { health: 'string' },
+          run: ({ health }) => {
+            if (!['all', 'RED', 'YELLOW', 'GREEN', 'CLOSED'].includes(health)) throw new Error('Invalid health');
+            state.health = health;
+            healthSel.value = health;
+            render();
+            return { health };
+          },
+        },
+        focusDeal: {
+          describe: 'Highlight and scroll to an opportunity row by id',
+          params: { id: 'string' },
+          run: ({ id }) => {
+            if (typeof id !== 'string' || !id.trim()) throw new Error('id is required');
+            const tid = id.trim();
+            const match = (state.data?.deals || []).find((x) => x.id === tid);
+            if (match && state.health !== 'all' && match.health !== state.health) {
+              state.health = 'all';
+              healthSel.value = 'all';
+            }
+            state.focused = tid;
+            render();
+            document.querySelector(`[data-card="deal-${CSS.escape(state.focused)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return { focused: state.focused };
+          },
+        },
+        resetFilters: {
+          describe: 'Reset health filter and highlight',
+          params: {},
+          run: () => { state.health = 'all'; state.focused = ''; healthSel.value = 'all'; render(); return { reset: true }; },
+        },
+      },
+    });
+
+    healthSel.addEventListener('change', () => { state.health = healthSel.value; render(); bridge.persistView(); });
+    document.getElementById('sweep-btn').addEventListener('click', (e) => {
+      bridge.stageDraft('Run pipeline_audit.py sweep, refresh pipeline-radar-board, and summarize any RED hygiene flags or <=45d renewal cutoffs.', e.currentTarget);
+    });
+    dealsBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-act="review"]');
+      if (!btn) return;
+      const deal = (state.data?.deals || []).find((x) => x.id === btn.dataset.id);
+      if (deal) bridge.stageDraft(`Run a deal qualification review and slip scenario on "${deal.account} — ${deal.name}" (${deal.id}); propose CRM updates for my approval.`, btn);
+    });
+
+    bridge.start();
+  </script>
+</body>
+</html>

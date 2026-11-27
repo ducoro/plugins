@@ -1,0 +1,6 @@
+{
+  "name": "sales-pipeline-ops",
+  "version": "1.0.0",
+  "description": "Pre-sale pipeline operations, CRM hygiene, Decimal quoting and RFP Go/No-Go gating, signal-adjusted deal reviews, tamper-proof outreach guards, and quiet shadcn/ui sales boards.",
+  "license": "Apache-2.0"
+}
