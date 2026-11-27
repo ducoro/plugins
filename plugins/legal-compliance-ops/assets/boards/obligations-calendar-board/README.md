@@ -1,6 +1,6 @@
 # Obligations & Renewal Calendar
 
-Displays post-signature agreements sorted by cancel-notice urgency (`overdue`, `critical_14d`, `warning_30d`, `upcoming_60d`, `healthy`), counterparty agreement coverage gaps (missing NDA or DPA for personal data), and surviving obligations on expired contracts.
+Displays post-signature agreements sorted by cancel-notice urgency (`overdue`, `critical_14d`, `warning_30d`, `upcoming_60d`, `healthy`, `inactive`), counterparty agreement coverage gaps (missing NDA, missing DPA for personal data, or missing MSA for active SOW), and surviving obligations on expired contracts.
 
 ## Semantic Location IDs
 
@@ -11,8 +11,8 @@ Displays post-signature agreements sorted by cancel-notice urgency (`overdue`, `
 ## Declared Commands
 
 Invoke via `ducoro-cli board command <name> --board boards/<id> --space <space-id> [--arg key=value] --json`:
-- `filterUrgency` (`--arg urgency=all|overdue|critical_14d|warning_30d|upcoming_60d|healthy`): filters the renewal schedule.
-- `focusContract` (`--arg id=<contract-id>`): highlights and scrolls to a signed agreement row.
+- `filterUrgency` (`--arg urgency=all|overdue|critical_14d|warning_30d|upcoming_60d|healthy|inactive`): filters the renewal schedule.
+- `focusContract` (`--arg id=<contract-id>`): highlights and scrolls to a signed agreement row (automatically clearing restrictive urgency filters).
 - `resetFilters` (no `--arg`): resets urgency filter and focus.
 
 ## Interactive Controls & Boundaries

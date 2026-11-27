@@ -21,6 +21,7 @@
           <option value="warning_30d">Warning (≤ 30d)</option>
           <option value="upcoming_60d">Upcoming (≤ 60d)</option>
           <option value="healthy">Healthy (&gt; 60d)</option>
+          <option value="inactive">Inactive / Expired</option>
         </select>
         <button id="sweep-btn" class="ui-btn ui-btn-primary" data-requires-sdk>Stage Renewal Sweep</button>
       </div>
@@ -99,10 +100,22 @@
     const scheduleBody = document.getElementById('schedule-body');
     const coverageBody = document.getElementById('coverage-body');
 
+    const URGENCY_LABELS = {
+      overdue: 'Overdue', critical_14d: 'Critical (≤14d)', warning_30d: 'Warning (≤30d)',
+      upcoming_60d: 'Upcoming (≤60d)', healthy: 'Healthy', inactive: 'Inactive',
+    };
+    const GAP_LABELS = {
+      missing_active_dpa_for_personal_data: 'Missing DPA (Personal Data)',
+      missing_active_nda: 'Missing Active NDA',
+      missing_active_msa_for_sow: 'Missing MSA (Active SOW)',
+    };
+    const OUTCOME_LABELS = {
+      material_change: 'Material Change', no_material_change: 'No Material Change', not_run: 'Live Snapshot',
+    };
+
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
-
     function urgencyBadge(u) {
       if (u === 'overdue' || u === 'critical_14d') return 'ui-badge-destructive';
       if (u === 'warning_30d') return 'ui-badge-warning';
@@ -113,7 +126,8 @@
       const d = state.data || { summary: {}, items: [], coverage: [] };
       const s = d.summary || {};
       const critTotal = (s.overdue ?? 0) + (s.critical14d ?? 0);
-      document.getElementById('sweep-meta').textContent = `As of ${d.asOf || '—'} · ${d.sweepOutcome || 'not_run'} · ${s.totalContracts ?? 0} total`;
+      const outcomeLabel = OUTCOME_LABELS[d.sweepOutcome] || d.sweepOutcome || 'Live Snapshot';
+      document.getElementById('sweep-meta').textContent = `As of ${d.asOf || '—'} · ${outcomeLabel} · ${s.totalContracts ?? 0} total`;
       document.getElementById('updated-at').textContent = d.generatedAt ? `Updated ${d.generatedAt}` : 'No snapshot yet';
 
       const kCrit = document.getElementById('kpi-critical');
@@ -127,16 +141,17 @@
       kCov.textContent = s.coverageGaps ?? 0;
       kCov.dataset.tone = (s.coverageGaps ?? 0) > 0 ? 'warning' : '';
 
+      const schedCols = bridge.hasSdkControls() ? 6 : 5;
       const filtered = (d.items || []).filter((it) => state.urgency === 'all' || it.urgency === state.urgency);
       if (!filtered.length) {
-        scheduleBody.innerHTML = '<tr><td colspan="6"><div class="ui-empty-inline">No registered agreements match this urgency filter.</div></td></tr>';
+        scheduleBody.innerHTML = `<tr><td colspan="${schedCols}"><div class="ui-empty-inline">No registered agreements match this urgency filter.</div></td></tr>`;
       } else {
         scheduleBody.innerHTML = filtered.map((it) => {
           const focused = state.focused === it.id ? ' focused' : '';
           const renewLabel = it.autoRenew ? `Auto-renews (${it.noticeDays || 0}d notice)` : 'Fixed term';
           const daysText = it.daysUntilAction === null || it.daysUntilAction === undefined ? '—' : `${it.daysUntilAction}d`;
           return `<tr class="${focused}" data-card="contract-${esc(it.id)}" data-card-title="${esc(it.counterparty)} ${esc(it.agreementType)}" data-mark-item="contract-${esc(it.id)}" data-mark-label="${esc(it.counterparty)} (${esc(it.agreementType)})">
-            <td><span class="ui-badge ${urgencyBadge(it.urgency)}">${esc(it.urgency)}</span></td>
+            <td><span class="ui-badge ${urgencyBadge(it.urgency)}">${esc(URGENCY_LABELS[it.urgency] || it.urgency)}</span></td>
             <td>
               <div class="ui-item-title">${esc(it.counterparty)} <span class="ui-badge ui-badge-outline">${esc(it.agreementType)}</span></div>
               <div class="ui-muted ui-mono">${esc(it.id)} · ${esc(it.owner || 'Principal')}</div>
@@ -164,7 +179,7 @@
             ? c.activeAgreementTypes.map((t) => `<span class="ui-badge ui-badge-secondary">${esc(t)}</span>`).join(' ')
             : '<span class="ui-muted">None</span>';
           const gapBadges = (c.coverageGaps || []).length
-            ? c.coverageGaps.map((g) => `<span class="ui-badge ui-badge-warning">${esc(g)}</span>`).join(' ')
+            ? c.coverageGaps.map((g) => `<span class="ui-badge ui-badge-warning">${esc(GAP_LABELS[g] || g)}</span>`).join(' ')
             : '<span class="ui-muted">Complete</span>';
           const surv = (c.expiredWithSurvivingObligations || []).length
             ? c.expiredWithSurvivingObligations.map((x) => `${x.agreementType} (${x.expiryDate}): ${(x.survivingObligations || []).join(', ')}`).join('; ')
@@ -189,10 +204,10 @@
       getView: () => ({ urgency: state.urgency }),
       commands: {
         filterUrgency: {
-          describe: 'Filter agreements by urgency (all|overdue|critical_14d|warning_30d|upcoming_60d|healthy)',
+          describe: 'Filter agreements by urgency (all|overdue|critical_14d|warning_30d|upcoming_60d|healthy|inactive)',
           params: { urgency: 'string' },
           run: ({ urgency }) => {
-            if (!['all', 'overdue', 'critical_14d', 'warning_30d', 'upcoming_60d', 'healthy'].includes(urgency)) throw new Error('Invalid urgency');
+            if (!['all', 'overdue', 'critical_14d', 'warning_30d', 'upcoming_60d', 'healthy', 'inactive'].includes(urgency)) throw new Error('Invalid urgency');
             state.urgency = urgency;
             urgSel.value = urgency;
             render();
@@ -204,7 +219,13 @@
           params: { id: 'string' },
           run: ({ id }) => {
             if (typeof id !== 'string' || !id.trim()) throw new Error('id is required');
-            state.focused = id.trim();
+            const targetId = id.trim();
+            const match = (state.data?.items || []).find((x) => x.id === targetId);
+            if (match && state.urgency !== 'all' && match.urgency !== state.urgency) {
+              state.urgency = 'all';
+              urgSel.value = 'all';
+            }
+            state.focused = targetId;
             render();
             document.querySelector(`[data-card="contract-${CSS.escape(state.focused)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return { focused: state.focused };

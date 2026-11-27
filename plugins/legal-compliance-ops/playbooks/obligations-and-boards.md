@@ -28,10 +28,15 @@ Every signed agreement is recorded in `<data-dir>/obligations.json` with determi
     --auto-renew true \
     --notice-days 60 \
     --handles-personal-data true \
+    [--includes-confidentiality true] \
     [--surviving "3-year confidentiality,IP indemnity"] \
     [--notes "Annual cap increase limited to 5%"] \
     --owner "Principal" \
     --source-file "contracts/acme-msa-signed.docx"
+  ```
+- **Batch import existing agreements** (accepts a JSON array or `{"contracts": [...]}`):
+  ```sh
+  python3 <plugin-root>/scripts/obligation_ledger.py import --data-dir <data-dir> --file <existing-contracts.json>
   ```
 - **List registered agreements**:
   ```sh
@@ -41,7 +46,7 @@ Every signed agreement is recorded in `<data-dir>/obligations.json` with determi
   ```sh
   python3 <plugin-root>/scripts/obligation_ledger.py sweep --data-dir <data-dir> [--as-of YYYY-MM-DD]
   ```
-- **Vendor coverage gap check** (checks NDA / MSA / DPA / SOW coverage per counterparty and flags expired contracts carrying surviving clauses):
+- **Vendor coverage gap check** (checks NDA / MSA / DPA / SOW coverage per counterparty—including active `SOW` without an active `MSA`—and flags expired contracts carrying surviving clauses):
   ```sh
   python3 <plugin-root>/scripts/obligation_ledger.py vendor-coverage --data-dir <data-dir> [--counterparty "Acme Cloud Inc."]
   ```
@@ -58,7 +63,7 @@ Project `<data-dir>` one-way into Space-local board directories (never point boa
    # Optional: attach an existing board into the current Space
    ducoro-cli board link --space <space-id> --board boards/<board-id> --json
    ```
-2. Project templates and fresh `assets/data.json` (pass `--doc-id <doc-id>` to pin a specific contract when multiple reviews exist; `--all` projects both boards under `<data-dir>/boards/`; `--overwrite-templates` refreshes HTML/CSS/JS):
+2. Project templates and fresh `assets/data.json` (`contract-review-board` exports **all** reviewed contracts in `<data-dir>/reviews/` with an interactive contract switcher; pass `--doc-id <doc-id>` to choose the default active contract; `--all` projects both boards under `<data-dir>/boards/`; `--overwrite-templates` refreshes HTML/CSS/JS):
    ```sh
    python3 <plugin-root>/scripts/build_boards.py --data-dir <data-dir> \
      --board contract-review-board --board-dir <space-work-root>/boards/<review-board-id> [--doc-id <doc-id>] [--overwrite-templates]
@@ -69,8 +74,9 @@ Project `<data-dir>` one-way into Space-local board directories (never point boa
    ```sh
    ducoro-cli render check --file <space-work-root>/boards/<board-id>/index.html --json
    ```
-4. Guide the human directly to a finding or deadline via declared Board SDK commands:
+4. Guide the human directly to a contract, finding, or deadline via declared Board SDK commands:
    ```sh
+   ducoro-cli board command selectDoc --board boards/<review-board-id> --space <space-id> --arg docId=<doc-id> --json
    ducoro-cli board command filterSeverity --board boards/<review-board-id> --space <space-id> --arg severity=RED --json
    ducoro-cli board command focusFinding --board boards/<review-board-id> --space <space-id> --arg id=<finding-id> --json
    ducoro-cli board command filterUrgency --board boards/<obligations-board-id> --space <space-id> --arg urgency=warning_30d --json

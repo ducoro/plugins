@@ -12,7 +12,7 @@ export function createBoardBridge({
   commands = {},
 }) {
   const sdk = globalThis.ducoro ?? null;
-  let linkState = sdk ? 'connecting' : 'standalone';
+  let linkState = sdk ? (sdk.ui?.link?.state || 'connecting') : 'standalone';
   let latestActors = [];
   let currentDataRaw = '';
   let statusEl = null;
@@ -41,13 +41,16 @@ export function createBoardBridge({
 
   function updateWriteControls() {
     const writable = canUseComposer();
-    const showSdkButtons = Boolean(sdk) && !isShot() && !isProjection() && !isNonEmbedded();
-    for (const btn of document.querySelectorAll('[data-requires-sdk]')) {
-      if (!showSdkButtons) {
-        btn.hidden = true;
+    const showSdkControls = Boolean(sdk) && !isShot() && !isProjection() && !isNonEmbedded();
+    const disableableTags = new Set(['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA']);
+    for (const el of document.querySelectorAll('[data-requires-sdk]')) {
+      if (!showSdkControls) {
+        el.hidden = true;
       } else {
-        btn.hidden = false;
-        btn.disabled = !writable || btn.dataset.busy === 'true';
+        el.hidden = false;
+        if (disableableTags.has(el.tagName)) {
+          el.disabled = !writable || el.dataset.busy === 'true';
+        }
       }
     }
   }
@@ -217,8 +220,6 @@ export function createBoardBridge({
     const inlineData = readInlineData();
     if (inlineData) onData(inlineData);
 
-    // Register SDK subscriptions, commands, and revalidation synchronously before network fetches
-    // so early READY handshakes and top-level command declarations are never missed.
     registerSdkLifecycle();
     updateWriteControls();
 
@@ -231,6 +232,9 @@ export function createBoardBridge({
     if (!sdk) return;
     try {
       await sdk.board.ready;
+      if (linkState === 'connecting') {
+        linkState = sdk.ui?.link?.state || 'connected';
+      }
       updateWriteControls();
       if (!isProjection() && sdk.board.canIUse?.('storage.get')) {
         const saved = await sdk.storage.get('view');
@@ -251,5 +255,6 @@ export function createBoardBridge({
     updateWriteControls,
     isShot,
     setStatus,
+    hasSdkControls: () => Boolean(sdk) && !isShot() && !isProjection() && !isNonEmbedded(),
   };
 }

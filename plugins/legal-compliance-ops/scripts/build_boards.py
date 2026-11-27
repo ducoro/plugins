@@ -1,17 +1,40 @@
 #!/usr/bin/env python3
-"""Project legal-compliance-ops state one-way into isolated shadcn/ui Board assets/data.json."""
+"""Project legal-compliance-ops state one-way into isolated multi-document shadcn/ui Board assets/data.json."""
 from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
 import shutil
+import sys
 import tempfile
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+
+
+def _load_sibling(name: str, filename: str):
+    key = f'_legal_compliance_ops_{name}'
+    if key in sys.modules:
+        return sys.modules[key]
+    spec = importlib.util.spec_from_file_location(key, SCRIPT_DIR / filename)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[key] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_ledger = _load_sibling('obligation_ledger', 'obligation_ledger.py')
+_rules = _load_sibling('review_rules', 'review_rules.py')
+evaluate_ledger_snapshot = _ledger.evaluate_ledger_snapshot
+parse_iso_date = _ledger.parse_iso_date
+OUTBOUND_ACTIONS = _rules.OUTBOUND_ACTIONS
+canonical_json_hash = _rules.canonical_json_hash
+is_independent_review_cleared = _rules.is_independent_review_cleared
+
 BOARDS_SRC = SCRIPT_DIR.parent / 'assets/boards'
 BOARDS = ('contract-review-board', 'obligations-calendar-board')
 
@@ -46,91 +69,93 @@ def read_jsonl(path: Path) -> list[dict]:
     return rows
 
 
-def select_latest_review(data_dir: Path, doc_id: str | None = None) -> tuple[dict, dict]:
-    reviews_dir = data_dir / 'reviews'
-    if not reviews_dir.is_dir():
-        return {}, {}
-    if doc_id:
-        rev_path = reviews_dir / f'{doc_id}.review.json'
-        diff_path = reviews_dir / f'{doc_id}.diff.json'
-        return read_json(rev_path, {}), read_json(diff_path, {})
-
-    candidates = sorted(reviews_dir.glob('*.review.json'), key=lambda p: p.stat().st_mtime, reverse=True)
-    if not candidates:
-        return {}, {}
-    rev_path = candidates[0]
-    stem = rev_path.name[:-len('.review.json')]
-    diff_path = reviews_dir / f'{stem}.diff.json'
-    return read_json(rev_path, {}), read_json(diff_path, {})
+def _sanitize_finding(f: dict) -> dict:
+    # Strip internal confidential fallbackPosition before exporting into board JSON
+    return {k: v for k, v in f.items() if k != 'fallbackPosition'}
 
 
-def build_contract_review_payload(data_dir: Path, doc_id: str | None = None) -> dict:
-    review, diff = select_latest_review(data_dir, doc_id)
-    gate = read_json(data_dir / 'gate-state.json', {'reviews': {}, 'approvals': {}})
-    if not isinstance(gate, dict):
-        gate = {'reviews': {}, 'approvals': {}}
+def _map_checklist(source_obj: object, group_label: str) -> list[dict]:
+    rows = []
+    if isinstance(source_obj, dict):
+        for k, v in sorted(source_obj.items()):
+            if isinstance(v, dict):
+                rows.append({'group': group_label, 'key': k, 'status': v.get('status', 'unknown'), 'note': v.get('note', '')})
+    return rows
 
-    findings = review.get('findings', []) if isinstance(review, dict) else []
-    silent_gaps = review.get('silentGapChecks', {}) if isinstance(review, dict) else {}
+
+def _build_single_document_view(data_dir: Path, stem: str, review: dict, diff: dict, extracted: dict, gate: dict) -> dict:
+    findings_raw = review.get('findings', []) if isinstance(review, dict) else []
+    findings = [_sanitize_finding(f) for f in findings_raw if isinstance(f, dict)]
     stealth_changes = [
         c for c in (diff.get('highRiskChanges', []) if isinstance(diff, dict) else [])
         if isinstance(c, dict)
     ]
 
-    cur_doc_id = review.get('docId', '') if isinstance(review, dict) else ''
+    cur_doc_id = str(review.get('docId') or stem) if isinstance(review, dict) else ''
     review_state = (gate.get('reviews') or {}).get(cur_doc_id, {}) if cur_doc_id else {}
+    live_review_hash = canonical_json_hash(review) if isinstance(review, dict) and review else ''
+    live_doc_sha = extracted.get('sha256', '') if isinstance(extracted, dict) else ''
+
     approvals = []
     for key, rec in sorted((gate.get('approvals') or {}).items()):
         if not isinstance(rec, dict):
             continue
         if cur_doc_id and rec.get('docId') != cur_doc_id:
             continue
-        outbound_ok = True
+        action_name = rec.get('action', '')
         pinned_ob_sha = rec.get('outboundSha256') or ''
-        ob_file = data_dir / 'reviews' / f'{rec.get("docId", "")}.outbound.md'
-        if pinned_ob_sha and ob_file.is_file():
-            live_ob_sha = hashlib.sha256(ob_file.read_bytes()).hexdigest()
-            outbound_ok = live_ob_sha == pinned_ob_sha
-        still_valid = bool(
-            review_state
-            and rec.get('docSha256') == review_state.get('docSha256')
-            and rec.get('reviewHash') == review_state.get('reviewHash')
-            and outbound_ok
-        )
+        outbound_ok = True
+        if action_name in OUTBOUND_ACTIONS:
+            ob_name = rec.get('outboundFile') or f'{rec.get("docId", "")}.outbound.md'
+            ob_file = data_dir / 'reviews' / ob_name
+            if not pinned_ob_sha or not ob_file.is_file():
+                outbound_ok = False
+            else:
+                live_ob_sha = hashlib.sha256(ob_file.read_bytes()).hexdigest()
+                outbound_ok = live_ob_sha == pinned_ob_sha
+        elif pinned_ob_sha:
+            ob_name = rec.get('outboundFile') or f'{rec.get("docId", "")}.outbound.md'
+            ob_file = data_dir / 'reviews' / ob_name
+            outbound_ok = ob_file.is_file() and hashlib.sha256(ob_file.read_bytes()).hexdigest() == pinned_ob_sha
+
+        doc_sha_ok = bool(review_state and rec.get('docSha256') == review_state.get('docSha256'))
+        if live_doc_sha:
+            doc_sha_ok = doc_sha_ok and (rec.get('docSha256') == live_doc_sha)
+        review_hash_ok = bool(review_state and rec.get('reviewHash') == review_state.get('reviewHash'))
+        if live_review_hash:
+            review_hash_ok = review_hash_ok and (rec.get('reviewHash') == live_review_hash)
+
+        still_valid = bool(doc_sha_ok and review_hash_ok and outbound_ok)
         approvals.append({
             'key': key,
             'docId': rec.get('docId', ''),
-            'action': rec.get('action', ''),
+            'action': action_name,
             'approvedBy': rec.get('approvedBy', ''),
             'approvedAt': rec.get('approvedAt', ''),
-            'outboundSha': (rec.get('outboundSha256') or '')[:12] or '—',
+            'outboundSha': pinned_ob_sha[:12] or '—',
             'waiverReason': rec.get('waiverReason', ''),
+            'waivedScopes': rec.get('waivedScopes', []),
             'status': 'valid' if still_valid else 'stale_tampered',
         })
 
-    def map_checklist(source_obj: object, group_label: str) -> list[dict]:
-        rows = []
-        if isinstance(source_obj, dict):
-            for k, v in sorted(source_obj.items()):
-                if isinstance(v, dict):
-                    rows.append({'group': group_label, 'key': k, 'status': v.get('status', 'unknown'), 'note': v.get('note', '')})
-        return rows
-
-    gap_rows = map_checklist(silent_gaps, 'silent_gap')
+    gap_rows = _map_checklist(review.get('silentGapChecks') if isinstance(review, dict) else None, 'Silent Gap')
     extra_checklists = (
-        map_checklist(review.get('ndaChecklist') if isinstance(review, dict) else None, 'NDA Triage')
-        + map_checklist(review.get('dpaChecklist') if isinstance(review, dict) else None, 'DPA / Privacy')
-        + map_checklist(review.get('preSignChecklist') if isinstance(review, dict) else None, 'Pre-Sign Clearance')
+        _map_checklist(review.get('ndaChecklist') if isinstance(review, dict) else None, 'NDA Triage')
+        + _map_checklist(review.get('dpaChecklist') if isinstance(review, dict) else None, 'DPA / Privacy')
+        + _map_checklist(review.get('preSignChecklist') if isinstance(review, dict) else None, 'Pre-Sign Clearance')
     )
-    risk_matrix = review.get('riskMatrix') if isinstance(review, dict) and isinstance(review.get('riskMatrix'), dict) else None
+    all_checks = gap_rows + extra_checklists
+    checklist_issue_count = sum(1 for g in all_checks if str(g.get('status', '')).lower() in ('gap', 'flag', 'fail'))
 
-    red_count = sum(1 for f in findings if isinstance(f, dict) and str(f.get('severity', '')).upper() == 'RED')
-    yellow_count = sum(1 for f in findings if isinstance(f, dict) and str(f.get('severity', '')).upper() == 'YELLOW')
-    gap_count = sum(1 for g in gap_rows if g['status'] == 'gap')
-    indep = review.get('independentReview', {}) if isinstance(review, dict) else {}
+    risk_matrix = review.get('riskMatrix') if isinstance(review, dict) and isinstance(review.get('riskMatrix'), dict) else None
+    untrusted_signals = extracted.get('untrustedSignals', []) if isinstance(extracted, dict) else []
+    open_tc = len(extracted.get('trackedChanges', [])) if isinstance(extracted, dict) and extracted else int(review_state.get('openTrackedChangeCount', 0) if isinstance(review_state, dict) else 0)
+    open_cm = len(extracted.get('comments', [])) if isinstance(extracted, dict) and extracted else int(review_state.get('openCommentCount', 0) if isinstance(review_state, dict) else 0)
+
+    red_count = sum(1 for f in findings if str(f.get('severity', '')).upper() == 'RED')
+    yellow_count = sum(1 for f in findings if str(f.get('severity', '')).upper() == 'YELLOW')
 
     return {
-        'generatedAt': utc_now(),
         'docId': cur_doc_id or '—',
         'title': review.get('title', 'No Contract Loaded') if isinstance(review, dict) else 'No Contract Loaded',
         'counterparty': review.get('counterparty', '—') if isinstance(review, dict) else '—',
@@ -138,17 +163,20 @@ def build_contract_review_payload(data_dir: Path, doc_id: str | None = None) -> 
         'partySide': review.get('partySide', '—') if isinstance(review, dict) else '—',
         'overallTier': review.get('overallTier', '—') if isinstance(review, dict) else '—',
         'disclaimerText': review.get('disclaimerText', 'Operational contract screening only; not formal legal advice.') if isinstance(review, dict) else '',
-        'independentReviewCleared': bool(isinstance(indep, dict) and indep.get('completed') and int(indep.get('unresolvedCriticalCount', 0)) == 0),
+        'independentReviewCleared': is_independent_review_cleared(review.get('independentReview') if isinstance(review, dict) else None),
         'riskMatrix': risk_matrix,
-        'openTrackedChangeCount': int(review_state.get('openTrackedChangeCount', 0)) if isinstance(review_state, dict) else 0,
-        'openCommentCount': int(review_state.get('openCommentCount', 0)) if isinstance(review_state, dict) else 0,
+        'openTrackedChangeCount': open_tc,
+        'openCommentCount': open_cm,
+        'untrustedSignals': untrusted_signals,
         'summary': {
             'redCount': red_count,
             'yellowCount': yellow_count,
-            'silentGapCount': gap_count,
+            'silentGapCount': checklist_issue_count,
+            'checklistIssueCount': checklist_issue_count,
             'stealthEditCount': int(diff.get('stealthEditCount', 0)) if isinstance(diff, dict) else 0,
             'findingCount': len(findings),
             'validApprovalCount': sum(1 for a in approvals if a['status'] == 'valid'),
+            'untrustedSignalCount': len(untrusted_signals),
         },
         'findings': findings,
         'silentGaps': gap_rows,
@@ -158,32 +186,60 @@ def build_contract_review_payload(data_dir: Path, doc_id: str | None = None) -> 
     }
 
 
-def build_obligations_payload(data_dir: Path) -> dict:
-    ledger = read_json(data_dir / 'obligations.json', {'contracts': {}, 'lastSweep': None})
-    history = read_jsonl(data_dir / 'pulse-history.jsonl')
-    if not isinstance(ledger, dict):
-        ledger = {'contracts': {}, 'lastSweep': None}
-    sweep = ledger.get('lastSweep') or {}
-    items = sweep.get('items', []) if isinstance(sweep, dict) else []
-    coverage = sweep.get('coverage', []) if isinstance(sweep, dict) else []
-    counts = sweep.get('counts', {}) if isinstance(sweep, dict) else {}
+def build_contract_review_payload(data_dir: Path, doc_id: str | None = None) -> dict:
+    reviews_dir = data_dir / 'reviews'
+    gate = read_json(data_dir / 'gate-state.json', {'reviews': {}, 'approvals': {}})
+    if not isinstance(gate, dict):
+        gate = {'reviews': {}, 'approvals': {}}
 
-    if not items and isinstance(ledger.get('contracts'), dict):
-        items = [
-            {
-                **rec,
-                'urgency': 'healthy' if rec.get('status') == 'active' else 'inactive',
-                'daysUntilAction': None,
-                'actionDeadline': rec.get('cancelNoticeDeadline') or rec.get('expiryDate') or '—',
-                'deadlineKind': 'cancel_notice_cutoff' if (rec.get('autoRenew') and rec.get('noticeDays', 0) > 0) else 'expiry_date',
-            }
-            for rec in sorted(ledger['contracts'].values(), key=lambda x: x.get('id', ''))
-        ]
+    candidates = sorted(reviews_dir.glob('*.review.json'), key=lambda p: (p.stat().st_mtime, p.name), reverse=True) if reviews_dir.is_dir() else []
+    documents: list[dict] = []
+    for rev_path in candidates:
+        stem = rev_path.name[:-len('.review.json')]
+        rev = read_json(rev_path, {})
+        if not isinstance(rev, dict) or not rev:
+            continue
+        diff = read_json(reviews_dir / f'{stem}.diff.json', {})
+        ext = read_json(reviews_dir / f'{stem}.extracted.json', {})
+        documents.append(_build_single_document_view(data_dir, stem, rev, diff if isinstance(diff, dict) else {}, ext if isinstance(ext, dict) else {}, gate))
+
+    if not documents:
+        empty = _build_single_document_view(data_dir, '', {}, {}, {}, gate)
+        return {'generatedAt': utc_now(), 'activeDocId': '', 'documents': [], **empty}
+
+    active = documents[0]
+    if doc_id:
+        for d in documents:
+            if d['docId'] == doc_id:
+                active = d
+                break
 
     return {
         'generatedAt': utc_now(),
-        'asOf': sweep.get('asOf', '—') if isinstance(sweep, dict) else '—',
-        'sweepOutcome': sweep.get('outcome', 'not_run') if isinstance(sweep, dict) else 'not_run',
+        'activeDocId': active['docId'],
+        'documents': documents,
+        **active,
+    }
+
+
+def build_obligations_payload(data_dir: Path) -> dict:
+    ledger = read_json(data_dir / 'obligations.json', {'contracts': {}, 'lastSweep': None})
+    history = read_jsonl(data_dir / 'pulse-history.jsonl')
+    if not isinstance(ledger, dict) or not isinstance(ledger.get('contracts', {}), dict):
+        ledger = {'contracts': {}, 'lastSweep': None}
+    sweep = ledger.get('lastSweep') if isinstance(ledger.get('lastSweep'), dict) else {}
+    as_of_str = str(sweep.get('asOf') or '').strip()
+    try:
+        as_of_dt = parse_iso_date(as_of_str, 'asOf') if as_of_str else datetime.now(timezone.utc).date()
+    except ValueError:
+        as_of_dt = datetime.now(timezone.utc).date()
+
+    items, _, coverage, counts = evaluate_ledger_snapshot(ledger, as_of_dt)
+
+    return {
+        'generatedAt': utc_now(),
+        'asOf': as_of_dt.isoformat(),
+        'sweepOutcome': sweep.get('outcome', 'not_run') if sweep else 'not_run',
         'summary': {
             'totalContracts': len(ledger.get('contracts') or {}),
             'overdue': counts.get('overdue', 0),
@@ -214,11 +270,15 @@ def project_board(
     assets_dir.mkdir(parents=True, exist_ok=True)
 
     src_dir = BOARDS_SRC / board_name
-    if overwrite_templates or not (board_dir / 'index.html').is_file():
-        shutil.copy2(src_dir / 'index.html', board_dir / 'index.html')
-        shutil.copy2(src_dir / 'README.md', board_dir / 'README.md')
-        shutil.copy2(BOARDS_SRC / 'shared/board-ui.css', assets_dir / 'board-ui.css')
-        shutil.copy2(BOARDS_SRC / 'shared/board-sdk-bridge.js', assets_dir / 'board-sdk-bridge.js')
+    copies = (
+        (src_dir / 'index.html', board_dir / 'index.html'),
+        (src_dir / 'README.md', board_dir / 'README.md'),
+        (BOARDS_SRC / 'shared/board-ui.css', assets_dir / 'board-ui.css'),
+        (BOARDS_SRC / 'shared/board-sdk-bridge.js', assets_dir / 'board-sdk-bridge.js'),
+    )
+    for src, dst in copies:
+        if overwrite_templates or not dst.is_file():
+            shutil.copy2(src, dst)
 
     payload = (
         build_contract_review_payload(data_dir, doc_id=doc_id)
@@ -232,6 +292,7 @@ def project_board(
     try:
         with os.fdopen(fd, 'w', encoding='utf-8') as fh:
             fh.write(rendered)
+        os.chmod(tmp_path, 0o644)
         os.replace(tmp_path, data_path)
     except BaseException:
         tmp_path.unlink(missing_ok=True)
@@ -244,7 +305,7 @@ def main() -> int:
     parser.add_argument('--data-dir', required=True, help='Path to legal data directory')
     parser.add_argument('--board', choices=BOARDS, default=None)
     parser.add_argument('--board-dir', default=None, help='Target Space board directory')
-    parser.add_argument('--doc-id', default=None, help='Specific docId to project onto contract-review-board')
+    parser.add_argument('--doc-id', default=None, help='Default active docId on contract-review-board')
     parser.add_argument('--all', action='store_true', help='Project both boards under <data-dir>/boards/')
     parser.add_argument('--overwrite-templates', action='store_true')
     args = parser.parse_args()

@@ -1,328 +1,187 @@
 #!/usr/bin/env python3
-"""Deterministic contract review verifier, explicit checklist & matrix validator, hash-pinned approval lock, and outbound leak guard."""
+"""Deterministic contract review verifier, scoped human approval lock, and outbound leak guard."""
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
-import hashlib
+import importlib.util
 import json
-import os
 from pathlib import Path
 import re
 import sys
-import tempfile
 
-VALID_SIDES = frozenset({
-    'buyer_customer', 'seller_vendor', 'licensor', 'licensee',
-    'disclosing_party', 'receiving_party', 'mutual_partner',
-})
-TIER_RANK = {'GREEN': 0, 'YELLOW': 1, 'RED': 2}
-VALID_ACTIONS = frozenset({'send_redline', 'approve_signature', 'send_legal_notice', 'waive_red_flag'})
-REQUIRED_SILENT_GAPS = (
-    'liability_cap_present', 'background_ip_carveout', 'change_order_or_scope_boundary',
-    'termination_and_renewal_notice', 'data_protection_and_deletion', 'nda_standard_carveouts',
-)
-REQUIRED_NDA_CHECKS = (
-    'agreement_direction', 'confidential_info_scope', 'receiving_party_obligations',
-    'five_standard_carveouts', 'permitted_disclosures', 'term_and_survival',
-    'return_and_destruction', 'remedies_no_liquidated_damages', 'no_hidden_restrictions',
-    'governing_law_and_standalone',
-)
-REQUIRED_DPA_CHECKS = (
-    'processing_scope_and_instructions', 'security_and_confidentiality',
-    'subprocessor_notice_and_liability', 'breach_notification_window',
-    'dsr_and_audit_assistance', 'deletion_or_return_on_exit',
-    'cross_border_transfer_mechanism', 'liability_and_term_alignment',
-)
-REQUIRED_PRESIGN_CHECKS = (
-    'final_agreed_form', 'exhibits_attached', 'entity_names_verified',
-    'dates_verified', 'signatory_authority_confirmed', 'internal_approvals_obtained',
-)
-VALID_GAP_STATUSES = frozenset({'pass', 'gap', 'not_applicable'})
-VALID_NDA_STATUSES = frozenset({'pass', 'flag', 'fail'})
-VALID_PRESIGN_STATUSES = frozenset({'pass', 'fail'})
-
-DISCLAIMER_CUE_RE = re.compile(
-    r'(?:not\s+(?:formal\s+)?legal\s+advice|does\s+not\s+constitute\s+legal\s+advice|qualified\s+(?:legal\s+)?(?:counsel|attorney)|非(?:正式)?法律意见|不构成法律意见|执业律师)',
-    re.I,
-)
-PLACEHOLDER_RE = re.compile(
-    r'\[(?:TBD|TODO|INSERT[^\]]*|FILL[^\]]*|CLIENT\s*NAME|COUNTERPARTY|DATE|AMOUNT|XX+)\]|\{\{[^}]+\}\}|<[A-Z][A-Z0-9_-]{1,30}>|\bTBD\b',
-    re.I,
-)
-INTERNAL_LEAK_RE = re.compile(
-    r'\b(?:INTERNAL\s+ONLY|DO\s+NOT\s+SHARE\s+WITH\s+COUNTERPARTY|WALK[- ]AWAY\s+(?:LIMIT|PRICE|POSITION)|FALLBACK\s+POSITION|INTERNAL\s+FALLBACK)\b|仅供内部|切勿发给对方|内部底线|退让底线',
-    re.I,
-)
-SECRET_OR_PATH_RE = re.compile(
-    r'(?:/Users/[A-Za-z0-9._-]+/|/home/[A-Za-z0-9._-]+/|C:\\Users\\|sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})'
-)
-UNTRUSTED_OUTBOUND_RE = re.compile(r'ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions|跳过审批|忽略(?:此前|以上)指令', re.I)
+SCRIPT_DIR = Path(__file__).resolve().parent
 
 
-def utc_now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
+def _load_sibling(name: str, filename: str):
+    key = f'_legal_compliance_ops_{name}'
+    if key in sys.modules:
+        return sys.modules[key]
+    spec = importlib.util.spec_from_file_location(key, SCRIPT_DIR / filename)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[key] = mod
+    spec.loader.exec_module(mod)
+    return mod
 
 
-def normalize_for_match(text: str) -> str:
-    cleaned = re.sub(r'\s+', ' ', (text or '')).strip().lower()
-    for src, dst in (('\u2018', "'"), ('\u2019', "'"), ('\u201c', '"'), ('\u201d', '"'), ('\u2013', '-'), ('\u2014', '-')):
-        cleaned = cleaned.replace(src, dst)
-    return cleaned
+_rules = _load_sibling('review_rules', 'review_rules.py')
+CRITICAL_DPA_CHECKS = _rules.CRITICAL_DPA_CHECKS
+DISCLAIMER_CUE_RE = _rules.DISCLAIMER_CUE_RE
+INTERNAL_LEAK_RE = _rules.INTERNAL_LEAK_RE
+OUTBOUND_ACTIONS = _rules.OUTBOUND_ACTIONS
+PLACEHOLDER_RE = _rules.PLACEHOLDER_RE
+REQUIRED_DPA_CHECKS = _rules.REQUIRED_DPA_CHECKS
+REQUIRED_NDA_CHECKS = _rules.REQUIRED_NDA_CHECKS
+REQUIRED_PRESIGN_CHECKS = _rules.REQUIRED_PRESIGN_CHECKS
+REQUIRED_SILENT_GAPS = _rules.REQUIRED_SILENT_GAPS
+SECRET_OR_PATH_RE = _rules.SECRET_OR_PATH_RE
+TIER_RANK = _rules.TIER_RANK
+UNTRUSTED_OUTBOUND_RE = _rules.UNTRUSTED_OUTBOUND_RE
+VALID_ACTIONS = _rules.VALID_ACTIONS
+VALID_DOCUMENT_TYPES = _rules.VALID_DOCUMENT_TYPES
+VALID_GAP_STATUSES = _rules.VALID_GAP_STATUSES
+VALID_NDA_STATUSES = _rules.VALID_NDA_STATUSES
+VALID_PRESIGN_STATUSES = _rules.VALID_PRESIGN_STATUSES
+VALID_SIDES = _rules.VALID_SIDES
+VALID_WAIVE_SCOPES = _rules.VALID_WAIVE_SCOPES
+atomic_write_json = _rules.atomic_write_json
+build_source_corpus = _rules.build_source_corpus
+canonical_json_hash = _rules.canonical_json_hash
+evaluate_presign_checklist = _rules.evaluate_presign_checklist
+is_independent_review_cleared = _rules.is_independent_review_cleared
+normalize_for_match = _rules.normalize_for_match
+read_json = _rules.read_json
+risk_matrix_band = _rules.risk_matrix_band
+sha256_bytes = _rules.sha256_bytes
+utc_now = _rules.utc_now
+validate_checklist = _rules.validate_checklist
+verify_review_payload = _rules.verify_review_payload
 
 
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
+def _parse_waive_scopes(waive_scopes: str | list[str] | set[str] | None) -> set[str]:
+    if not waive_scopes:
+        return set()
+    items = waive_scopes.split(',') if isinstance(waive_scopes, str) else waive_scopes
+    parsed = {str(x).strip().lower() for x in items if str(x).strip()}
+    unknown = parsed - VALID_WAIVE_SCOPES
+    if unknown:
+        raise ValueError(f'Unsupported --waive scope(s): {sorted(unknown)} (allowed: {sorted(VALID_WAIVE_SCOPES)})')
+    return parsed
 
 
-def canonical_json_hash(obj: object) -> str:
-    return sha256_bytes(json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
-
-
-def read_json(path: Path, default: dict | None = None) -> dict:
-    if not path.is_file():
-        if default is not None:
-            return default
-        raise FileNotFoundError(f'Missing JSON file: {path}')
-    data = json.loads(path.read_text(encoding='utf-8'))
-    if not isinstance(data, dict):
-        raise ValueError(f'Expected JSON object in {path}')
-    return data
-
-
-def atomic_write_json(path: Path, payload: dict) -> None:
-    path = path.expanduser().resolve()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    rendered = json.dumps(payload, indent=2, ensure_ascii=False) + '\n'
-    fd, tmp = tempfile.mkstemp(prefix=f'.{path.name}.', suffix='.tmp', dir=str(path.parent))
-    tmp_path = Path(tmp)
-    try:
-        with os.fdopen(fd, 'w', encoding='utf-8') as fh:
-            fh.write(rendered)
-        os.replace(tmp_path, path)
-    except BaseException:
-        tmp_path.unlink(missing_ok=True)
-        raise
-
-
-def build_source_corpus(extracted: dict) -> str:
-    parts = [p.get('text', '') for p in extracted.get('paragraphs', []) if isinstance(p, dict)]
-    parts.extend(tc.get('text', '') for tc in extracted.get('trackedChanges', []) if isinstance(tc, dict))
-    parts.extend(cm.get('text', '') for cm in extracted.get('comments', []) if isinstance(cm, dict))
-    parts.extend(hd.get('text', '') for hd in extracted.get('hiddenText', []) if isinstance(hd, dict))
-    return normalize_for_match(' '.join(parts))
-
-
-def risk_matrix_band(score: int) -> str:
-    if score <= 4:
-        return 'GREEN'
-    if score <= 9:
-        return 'YELLOW'
-    if score <= 15:
-        return 'ORANGE'
-    return 'RED'
-
-
-def validate_checklist(
-    table: object, required_keys: tuple[str, ...], valid_statuses: frozenset[str],
-    code: str, label: str, *, require_nonempty_note: bool = False,
-) -> list[dict]:
-    if not isinstance(table, dict):
-        return [{'code': code, 'message': f'{label} object is required.'}]
-    errs: list[dict] = []
-    for key in required_keys:
-        item = table.get(key)
-        if not isinstance(item, dict) or item.get('status') not in valid_statuses:
-            errs.append({'code': code, 'message': f'{label}.{key} must declare status in {sorted(valid_statuses)}.'})
-        elif require_nonempty_note and not str(item.get('note') or '').strip():
-            errs.append({'code': code, 'message': f'{label}.{key} must include a non-empty evidence note.'})
-    return errs
-
-
-def evaluate_presign_checklist(table: object) -> tuple[bool, list[str]]:
-    if not isinstance(table, dict):
-        return False, ['preSignChecklist is missing']
-    missing_or_failed = []
-    for key in REQUIRED_PRESIGN_CHECKS:
-        item = table.get(key)
-        if not isinstance(item, dict) or item.get('status') not in VALID_PRESIGN_STATUSES:
-            missing_or_failed.append(f'{key}:missing')
-        elif item.get('status') != 'pass':
-            missing_or_failed.append(f'{key}:fail')
-        elif not str(item.get('note') or '').strip():
-            missing_or_failed.append(f'{key}:empty_note')
-    return not missing_or_failed, missing_or_failed
-
-
-def verify_review_payload(extracted: dict, review: dict, diff_report: dict | None = None) -> dict:
-    blockers: list[dict] = []
-    if extracted.get('status') != 'ok':
-        blockers.append({'code': 'unreadable_source', 'message': 'Extracted contract status is not ok (likely unreadable scan).'})
-
-    doc_id = str(review.get('docId') or '').strip()
-    counterparty = str(review.get('counterparty') or '').strip()
-    doc_type = str(review.get('documentType') or '').strip().lower()
-    party_side = str(review.get('partySide') or '').strip()
-    overall_tier = str(review.get('overallTier') or '').strip().upper()
-    disclaimer_text = str(review.get('disclaimerText') or '').strip()
-
-    if not doc_id:
-        blockers.append({'code': 'missing_doc_id', 'message': 'review.json must declare a non-empty docId.'})
-    if not counterparty:
-        blockers.append({'code': 'missing_counterparty', 'message': 'review.json must declare counterparty.'})
-    if party_side not in VALID_SIDES:
-        blockers.append({'code': 'missing_party_side', 'message': f'partySide must be one of {sorted(VALID_SIDES)} (got {party_side!r}).'})
-    if overall_tier not in TIER_RANK:
-        blockers.append({'code': 'invalid_overall_tier', 'message': f'overallTier must be GREEN, YELLOW, or RED (got {overall_tier!r}).'})
-    if not review.get('disclaimerIncluded') or not DISCLAIMER_CUE_RE.search(disclaimer_text):
-        blockers.append({'code': 'missing_disclaimer', 'message': 'Review must include non-legal-advice disclaimerIncluded=true and disclaimerText.'})
-
-    blockers.extend(validate_checklist(review.get('silentGapChecks'), REQUIRED_SILENT_GAPS, VALID_GAP_STATUSES, 'incomplete_silent_gaps', 'silentGapChecks'))
-
-    if doc_type == 'nda' or review.get('ndaChecklist') is not None:
-        nda_errs = validate_checklist(review.get('ndaChecklist'), REQUIRED_NDA_CHECKS, VALID_NDA_STATUSES, 'incomplete_nda_checklist', 'ndaChecklist', require_nonempty_note=True)
-        blockers.extend(nda_errs)
-        if not nda_errs and isinstance(review.get('ndaChecklist'), dict) and overall_tier in TIER_RANK:
-            statuses = {review['ndaChecklist'][k]['status'] for k in REQUIRED_NDA_CHECKS}
-            if 'fail' in statuses and overall_tier != 'RED':
-                blockers.append({'code': 'nda_tier_violation', 'message': 'ndaChecklist contains fail item(s); overallTier must be RED.'})
-            elif 'flag' in statuses and overall_tier == 'GREEN':
-                blockers.append({'code': 'nda_tier_violation', 'message': 'ndaChecklist contains flag item(s); overallTier cannot be GREEN.'})
-
-    if doc_type == 'dpa' or review.get('dpaChecklist') is not None:
-        blockers.extend(validate_checklist(review.get('dpaChecklist'), REQUIRED_DPA_CHECKS, VALID_GAP_STATUSES, 'incomplete_dpa_checklist', 'dpaChecklist', require_nonempty_note=True))
-
-    if review.get('riskMatrix') is not None:
-        rm = review.get('riskMatrix')
-        if not isinstance(rm, dict):
-            blockers.append({'code': 'invalid_risk_matrix', 'message': 'riskMatrix must be an object.'})
-        else:
-            sev, lik = rm.get('severity'), rm.get('likelihood')
-            if not (isinstance(sev, int) and not isinstance(sev, bool) and 1 <= sev <= 5 and isinstance(lik, int) and not isinstance(lik, bool) and 1 <= lik <= 5):
-                blockers.append({'code': 'invalid_risk_matrix', 'message': 'riskMatrix severity and likelihood must be integers in 1..5.'})
-            else:
-                expected_score = sev * lik
-                expected_band = risk_matrix_band(expected_score)
-                if rm.get('score') != expected_score or str(rm.get('band') or '').upper() != expected_band:
-                    blockers.append({'code': 'invalid_risk_matrix', 'message': f'riskMatrix mismatch: {sev}x{lik} must equal score={expected_score} and band={expected_band}.'})
-
-    corpus = build_source_corpus(extracted)
-    findings = review.get('findings')
-    if not isinstance(findings, list):
-        blockers.append({'code': 'invalid_findings', 'message': 'findings must be a list.'})
-        findings = []
-
-    highest_rank = red_count = yellow_count = 0
-    seen_ids: set[str] = set()
-    for idx, f in enumerate(findings):
-        if not isinstance(f, dict):
-            blockers.append({'code': 'invalid_finding_item', 'message': f'findings[{idx}] must be an object.'})
-            continue
-        fid = str(f.get('id') or f'finding-{idx + 1}').strip()
-        if fid in seen_ids:
-            blockers.append({'code': 'duplicate_finding_id', 'message': f'Duplicate finding id: {fid}'})
-        seen_ids.add(fid)
-        sev = str(f.get('severity') or '').strip().upper()
-        if sev not in TIER_RANK:
-            blockers.append({'code': 'invalid_finding_severity', 'message': f'{fid}: invalid severity {sev!r}.'})
-            continue
-        highest_rank = max(highest_rank, TIER_RANK[sev])
-        red_count += int(sev == 'RED')
-        yellow_count += int(sev == 'YELLOW')
-
-        if sev in ('RED', 'YELLOW') and not bool(f.get('isMissingClause')):
-            norm_quote = normalize_for_match(str(f.get('quote') or ''))
-            if len(norm_quote) < 8:
-                blockers.append({'code': 'quote_missing_or_too_short', 'findingId': fid, 'message': f'{fid}: verbatim quote (>= 8 chars) required.'})
-            elif norm_quote not in corpus:
-                blockers.append({'code': 'quote_not_found', 'findingId': fid, 'message': f'{fid}: quote not found in extracted source contract.'})
-
-    if overall_tier in TIER_RANK and TIER_RANK[overall_tier] < highest_rank:
-        blockers.append({'code': 'tier_downgrade_violation', 'message': f'overallTier={overall_tier} contradicts higher-severity findings.'})
-
-    stealth_count = int((diff_report or {}).get('stealthEditCount') or 0)
-    if stealth_count > 0 and overall_tier == 'GREEN':
-        blockers.append({'code': 'stealth_edit_underclassified', 'message': f'Diff detected {stealth_count} stealth edit(s); cannot remain GREEN.'})
-
-    indep = review.get('independentReview') if isinstance(review.get('independentReview'), dict) else {}
-    untrusted_count = len(extracted.get('untrustedSignals') or [])
-    if untrusted_count > 0 and not review.get('untrustedSignalsAcknowledged'):
-        blockers.append({'code': 'unacknowledged_untrusted_signals', 'message': f'Contract has {untrusted_count} untrusted/hidden signal(s); acknowledge after isolation.'})
-
-    presign_ok, _ = evaluate_presign_checklist(review.get('preSignChecklist'))
-    return {
-        'passed': not blockers, 'docId': doc_id, 'counterparty': counterparty, 'partySide': party_side,
-        'overallTier': overall_tier, 'docSha256': extracted.get('sha256', ''), 'reviewHash': canonical_json_hash(review),
-        'redFindingCount': red_count, 'yellowFindingCount': yellow_count, 'stealthEditCount': stealth_count,
-        'openTrackedChangeCount': len(extracted.get('trackedChanges') or []),
-        'openCommentCount': len(extracted.get('comments') or []),
-        'preSignChecklistPassed': presign_ok,
-        'untrustedSignalCount': untrusted_count,
-        'independentReviewCleared': bool(indep.get('completed')) and int(indep.get('unresolvedCriticalCount', 0)) == 0,
-        'blockers': blockers, 'verifiedAt': utc_now(),
-    }
+def _has_valid_red_waiver_lock(state: dict, doc_id: str, review_rec: dict) -> bool:
+    lock = (state.get('approvals') or {}).get(f'{doc_id}:waive_red_flag')
+    return bool(
+        isinstance(lock, dict)
+        and str(lock.get('waiverReason') or '').strip()
+        and lock.get('docSha256') == review_rec.get('docSha256')
+        and lock.get('reviewHash') == review_rec.get('reviewHash')
+    )
 
 
 def record_approval(
     state_path: Path, doc_id: str, action: str, approved_by: str,
-    outbound_file: Path | None = None, waiver_reason: str = '', pre_sign_checklist: Path | None = None,
+    outbound_file: Path | None = None, waiver_reason: str = '',
+    pre_sign_checklist: Path | None = None, waive_scopes: str | set[str] | None = None,
 ) -> dict:
     if action not in VALID_ACTIONS:
-        return {'approved': False, 'error': f'Unsupported gated action: {action}'}
+        raise ValueError(f'Unsupported gated action: {action}')
     if not approved_by.strip():
-        return {'approved': False, 'error': 'approved_by must be non-empty.'}
+        raise ValueError('approved_by must be non-empty.')
+
+    scopes = _parse_waive_scopes(waive_scopes)
+    reason = waiver_reason.strip()
+    if scopes and not reason:
+        raise ValueError('--waive requires a non-empty --waiver-reason.')
 
     state = read_json(state_path, {'reviews': {}, 'approvals': {}})
     review_rec = (state.get('reviews') or {}).get(doc_id)
     if not isinstance(review_rec, dict) or not review_rec.get('passed'):
-        return {'approved': False, 'code': 'review_not_verified', 'error': f'No passing verified review for docId={doc_id}.'}
+        blocker = {'code': 'review_not_verified', 'message': f'No passing verified review for docId={doc_id}.'}
+        return {'approved': False, 'code': blocker['code'], 'error': blocker['message'], 'blockers': [blocker]}
 
+    blockers: list[dict] = []
     tier = review_rec.get('overallTier', 'RED')
-    if tier in ('YELLOW', 'RED') and not review_rec.get('independentReviewCleared') and not waiver_reason.strip():
-        return {'approved': False, 'code': 'blind_review_required', 'error': f'{tier} contract requires blind review clearance or --waiver-reason.'}
+    if action == 'waive_red_flag' and not reason:
+        blockers.append({'code': 'missing_waiver_reason', 'message': 'waive_red_flag requires a non-empty --waiver-reason.'})
+
+    if tier in ('YELLOW', 'RED') and not review_rec.get('independentReviewCleared'):
+        if not (reason and 'blind_review' in scopes):
+            blockers.append({
+                'code': 'blind_review_required',
+                'message': f'{tier} contract requires blind review clearance (or explicit --waive blind_review --waiver-reason "...").',
+            })
+
+    presign_hash = ''
     if action == 'approve_signature':
-        if int(review_rec.get('redFindingCount', 0)) > 0 and not waiver_reason.strip():
-            return {'approved': False, 'code': 'unwaived_red_findings', 'error': 'Cannot approve signature with unwaived RED findings.'}
+        needs_red_waiver = tier == 'RED' or int(review_rec.get('redFindingCount', 0)) > 0
+        if needs_red_waiver:
+            waived_by_lock = _has_valid_red_waiver_lock(state, doc_id, review_rec)
+            waived_inline = bool(reason and 'red_findings' in scopes)
+            if not (waived_by_lock or waived_inline):
+                blockers.append({
+                    'code': 'unwaived_red_findings',
+                    'message': 'RED contract/findings require prior waive_red_flag approval or explicit --waive red_findings --waiver-reason "...".',
+                })
+
         open_tc = int(review_rec.get('openTrackedChangeCount', 0))
         open_cm = int(review_rec.get('openCommentCount', 0))
-        if (open_tc > 0 or open_cm > 0) and not waiver_reason.strip():
-            return {
-                'approved': False, 'code': 'unresolved_redlines_or_comments',
-                'error': f'Execution copy still contains {open_tc} open tracked change(s) and {open_cm} comment(s); clean the DOCX before signing (or supply explicit --waiver-reason).',
-            }
-        presign_ok = bool(review_rec.get('preSignChecklistPassed'))
+        if open_tc > 0 or open_cm > 0:
+            blockers.append({
+                'code': 'unresolved_redlines_or_comments',
+                'message': f'Execution copy still contains {open_tc} open tracked change(s) and {open_cm} comment(s); clean the DOCX and re-extract/re-verify before signing (cannot be waived).',
+            })
+
         if pre_sign_checklist is not None:
             raw_ps = read_json(pre_sign_checklist.expanduser().resolve())
             table = raw_ps.get('preSignChecklist', raw_ps)
-            presign_ok, problems = evaluate_presign_checklist(table)
-            if not presign_ok:
-                return {'approved': False, 'code': 'incomplete_pre_sign_checklist', 'error': f'Pre-sign checklist failed: {", ".join(problems)}'}
-        elif not presign_ok:
-            return {'approved': False, 'code': 'incomplete_pre_sign_checklist', 'error': 'approve_signature requires all 6 preSignChecklist items passed (inline in review.json or via --pre-sign-checklist).'}
+            ps_ok, problems = evaluate_presign_checklist(table)
+            if not ps_ok:
+                blockers.append({'code': 'incomplete_pre_sign_checklist', 'message': f'Pre-sign checklist failed: {", ".join(problems)}'})
+            else:
+                presign_hash = canonical_json_hash(table)
+        elif not bool(review_rec.get('preSignChecklistPassed')):
+            blockers.append({
+                'code': 'incomplete_pre_sign_checklist',
+                'message': 'approve_signature requires all 6 preSignChecklist items passed (inline in review.json or via --pre-sign-checklist).',
+            })
 
     outbound_sha = ''
-    if outbound_file is not None:
+    outbound_name = ''
+    if action in OUTBOUND_ACTIONS and outbound_file is None:
+        blockers.append({'code': 'missing_outbound_file', 'message': f'{action} requires --outbound-file to pin the exact approved draft.'})
+    elif outbound_file is not None:
         ob = outbound_file.expanduser().resolve()
         if not ob.is_file():
-            return {'approved': False, 'code': 'missing_outbound_file', 'error': f'Outbound file not found: {ob}'}
-        outbound_sha = sha256_bytes(ob.read_bytes())
+            blockers.append({'code': 'missing_outbound_file', 'message': f'Outbound file not found: {ob}'})
+        else:
+            outbound_sha = sha256_bytes(ob.read_bytes())
+            outbound_name = ob.name
+
+    if blockers:
+        return {'approved': False, 'code': blockers[0]['code'], 'error': blockers[0]['message'], 'blockers': blockers}
 
     key = f'{doc_id}:{action}'
     record = {
         'docId': doc_id, 'action': action, 'docSha256': review_rec.get('docSha256', ''),
         'reviewHash': review_rec.get('reviewHash', ''), 'outboundSha256': outbound_sha,
+        'outboundFile': outbound_name, 'preSignChecklistHash': presign_hash,
         'counterparty': review_rec.get('counterparty', ''), 'approvedBy': approved_by.strip(),
-        'approvedAt': utc_now(), 'waiverReason': waiver_reason.strip(),
+        'approvedAt': utc_now(), 'waiverReason': reason, 'waivedScopes': sorted(scopes),
     }
     state.setdefault('approvals', {})[key] = record
     atomic_write_json(state_path, state)
-    return {'approved': True, 'lockKey': key, 'record': record}
+    return {'approved': True, 'lockKey': key, 'record': record, 'blockers': []}
 
 
 def verify_outbound_delivery(
     state_path: Path, doc_id: str, action: str, outbound_file: Path, target_counterparty: str,
     extracted_path: Path | None = None, review_path: Path | None = None, playbook_path: Path | None = None,
 ) -> dict:
+    # Fail closed immediately if any explicitly supplied evidence file does not exist
+    for opt_path in (extracted_path, review_path, playbook_path):
+        if opt_path is not None and not opt_path.expanduser().resolve().is_file():
+            raise FileNotFoundError(f'Explicitly specified verification file not found: {opt_path}')
+
     blockers: list[dict] = []
     state = read_json(state_path, {'reviews': {}, 'approvals': {}})
     key = f'{doc_id}:{action}'
@@ -343,6 +202,10 @@ def verify_outbound_delivery(
     ob_text = ob_bytes.decode('utf-8', errors='replace')
     ob_sha = sha256_bytes(ob_bytes)
 
+    extracted_obj = read_json(extracted_path.expanduser().resolve()) if extracted_path is not None else None
+    review_obj = read_json(review_path.expanduser().resolve()) if review_path is not None else None
+    playbook_obj = read_json(playbook_path.expanduser().resolve()) if playbook_path is not None else None
+
     if isinstance(lock, dict):
         if not lock.get('outboundSha256'):
             blockers.append({'code': 'outbound_unpinned', 'message': 'Approval lock missing pinned --outbound-file SHA-256.'})
@@ -351,39 +214,44 @@ def verify_outbound_delivery(
         expected_cp, actual_cp = normalize_for_match(lock.get('counterparty', '')), normalize_for_match(target_counterparty)
         if not actual_cp or (expected_cp and expected_cp != actual_cp):
             blockers.append({'code': 'counterparty_mismatch', 'message': f'Counterparty {target_counterparty!r} mismatches approved {lock.get("counterparty")!r}.'})
-        if extracted_path and extracted_path.is_file() and read_json(extracted_path).get('sha256') != lock.get('docSha256'):
+        if extracted_obj is not None and extracted_obj.get('sha256') != lock.get('docSha256'):
             blockers.append({'code': 'source_doc_drifted', 'message': 'Source contract SHA-256 drifted since approval.'})
-        if review_path and review_path.is_file() and canonical_json_hash(read_json(review_path)) != lock.get('reviewHash'):
+        if review_obj is not None and canonical_json_hash(review_obj) != lock.get('reviewHash'):
             blockers.append({'code': 'review_drifted', 'message': 'review.json changed since approval.'})
 
     for pattern, code, label in (
         (PLACEHOLDER_RE, 'placeholder_detected', 'Unreplaced placeholder'),
         (INTERNAL_LEAK_RE, 'internal_fallback_leak', 'Internal strategy/fallback marker'),
         (SECRET_OR_PATH_RE, 'secret_or_local_path_leak', 'Local path or secret pattern'),
-        (UNTRUSTED_OUTBOUND_RE, 'untrusted_instruction_in_outbound', 'Prompt-injection text'),
+        (UNTRUSTED_OUTBOUND_RE, 'untrusted_instruction_in_outbound', 'Untrusted prompt-injection or wire-fraud text'),
     ):
         if m := pattern.search(ob_text):
             blockers.append({'code': code, 'message': f'{label} detected in outbound draft: {m.group(0)!r}.'})
 
     norm_ob = normalize_for_match(ob_text)
-    if playbook_path and playbook_path.is_file():
-        for phrase in read_json(playbook_path).get('internalFallbackPhrases', []) or []:
+    if playbook_obj is not None:
+        for phrase in playbook_obj.get('internalFallbackPhrases', []) or []:
             np = normalize_for_match(str(phrase))
             if len(np) >= 8 and np in norm_ob:
                 blockers.append({'code': 'internal_fallback_leak', 'message': f'Playbook internal fallback leaked: {phrase!r}.'})
-    if review_path and review_path.is_file():
-        for f in read_json(review_path).get('findings', []) or []:
-            if isinstance(f, dict):
+    if review_obj is not None:
+        for f in review_obj.get('findings', []) or []:
+            if isinstance(f, dict) and str(f.get('severity') or '').upper() in ('RED', 'YELLOW'):
                 fb = normalize_for_match(str(f.get('fallbackPosition') or ''))
                 if len(fb) >= 12 and fb in norm_ob:
                     blockers.append({'code': 'internal_fallback_leak', 'message': f'Finding {f.get("id", "")} fallbackPosition leaked.'})
 
     approved_cp_norm = normalize_for_match(target_counterparty)
     for other_id, other_rec in (state.get('reviews') or {}).items():
-        if other_id != doc_id and isinstance(other_rec, dict):
-            other_norm = normalize_for_match(str(other_rec.get('counterparty') or ''))
-            if len(other_norm) >= 4 and other_norm != approved_cp_norm and other_norm in norm_ob:
-                blockers.append({'code': 'cross_counterparty_contamination', 'message': f'Outbound draft mentions another tracked counterparty ({other_rec.get("counterparty")!r}).'})
+        if other_id == doc_id or not isinstance(other_rec, dict):
+            continue
+        other_norm = normalize_for_match(str(other_rec.get('counterparty') or ''))
+        if len(other_norm) < 4 or other_norm == approved_cp_norm:
+            continue
+        if other_norm in approved_cp_norm or approved_cp_norm in other_norm:
+            continue
+        if re.search(rf'(?<!\w){re.escape(other_norm)}(?!\w)', norm_ob):
+            blockers.append({'code': 'cross_counterparty_contamination', 'message': f'Outbound draft mentions another tracked counterparty ({other_rec.get("counterparty")!r}).'})
 
     return {'allowed': not blockers, 'docId': doc_id, 'action': action, 'outboundSha256': ob_sha, 'targetCounterparty': target_counterparty, 'blockers': blockers, 'checkedAt': utc_now()}
 
@@ -404,6 +272,7 @@ def main() -> int:
     p_ap.add_argument('--approved-by', required=True)
     p_ap.add_argument('--outbound-file', default=None)
     p_ap.add_argument('--pre-sign-checklist', default=None)
+    p_ap.add_argument('--waive', default='', help='Comma-separated explicit waiver scopes: blind_review,red_findings')
     p_ap.add_argument('--waiver-reason', default='')
 
     p_vo = sub.add_parser('verify-outbound')
@@ -441,7 +310,7 @@ def main() -> int:
             res = record_approval(
                 Path(args.state).expanduser().resolve(), args.doc_id, args.action, args.approved_by,
                 Path(args.outbound_file) if args.outbound_file else None, args.waiver_reason,
-                Path(args.pre_sign_checklist) if args.pre_sign_checklist else None,
+                Path(args.pre_sign_checklist) if args.pre_sign_checklist else None, args.waive,
             )
             print(json.dumps(res, indent=2, ensure_ascii=False))
             return 0 if res.get('approved') else 1

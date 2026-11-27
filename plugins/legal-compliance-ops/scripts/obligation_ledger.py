@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-dependency post-signature obligation ledger, cancel-notice calculator, coverage auditor, and quiet sweep."""
+"""Zero-dependency post-signature obligation ledger, cancel-notice calculator, coverage auditor, batch importer, and quiet sweep."""
 from __future__ import annotations
 
 import argparse
@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 
@@ -19,6 +20,10 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
 
 
+def normalize_cp_key(name: str) -> str:
+    return re.sub(r'\s+', ' ', (name or '')).strip().lower()
+
+
 def parse_iso_date(value: str, field_name: str) -> date:
     try:
         return date.fromisoformat(value.strip())
@@ -26,7 +31,9 @@ def parse_iso_date(value: str, field_name: str) -> date:
         raise ValueError(f'Invalid ISO date for {field_name}: {value!r} (expected YYYY-MM-DD)') from err
 
 
-def parse_bool(value: str) -> bool:
+def parse_bool(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
     low = str(value).strip().lower()
     if low in ('true', '1', 'yes', 'y'):
         return True
@@ -42,7 +49,11 @@ def read_ledger(data_dir: Path) -> dict:
     data = json.loads(path.read_text(encoding='utf-8'))
     if not isinstance(data, dict):
         raise ValueError(f'Corrupted obligations ledger: {path}')
-    data.setdefault('contracts', {})
+    contracts = data.get('contracts')
+    if contracts is None:
+        data['contracts'] = {}
+    elif not isinstance(contracts, dict):
+        raise ValueError(f'Corrupted obligations ledger (contracts must be an object): {path}')
     return data
 
 
@@ -89,7 +100,7 @@ def classify_urgency(contract: dict, as_of: date) -> tuple[str, int | None, str 
     return 'healthy', days_left, target_str
 
 
-def upsert_contract(data_dir: Path, record: dict) -> dict:
+def _build_contract_entry(record: dict) -> dict:
     cid = str(record.get('id') or '').strip()
     if not cid:
         raise ValueError('Contract id is required')
@@ -100,21 +111,31 @@ def upsert_contract(data_dir: Path, record: dict) -> dict:
     if status not in VALID_STATUSES:
         raise ValueError(f'status must be one of {sorted(VALID_STATUSES)}')
 
-    eff = record.get('effectiveDate') or ''
-    if eff:
-        parse_iso_date(eff, 'effectiveDate')
-    exp = record.get('expiryDate') or ''
-    if exp:
-        parse_iso_date(exp, 'expiryDate')
+    eff = str(record.get('effectiveDate') or '').strip()
+    eff_dt = parse_iso_date(eff, 'effectiveDate') if eff else None
+    exp = str(record.get('expiryDate') or '').strip()
+    exp_dt = parse_iso_date(exp, 'expiryDate') if exp else None
 
-    auto_renew = bool(record.get('autoRenew'))
+    if eff_dt and exp_dt and exp_dt < eff_dt:
+        raise ValueError(f'expiryDate ({exp}) cannot precede effectiveDate ({eff}) for {cid}')
+
+    auto_renew = parse_bool(record.get('autoRenew', False))
     notice_days = int(record.get('noticeDays') or 0)
     if notice_days < 0:
         raise ValueError('noticeDays must be >= 0')
+    if status == 'active' and auto_renew and not exp_dt:
+        raise ValueError(f'Active auto-renewing contract {cid} must declare expiryDate.')
 
     cancel_deadline = compute_cancel_deadline(exp, auto_renew, notice_days) if exp else None
+    if cancel_deadline and eff_dt and parse_iso_date(cancel_deadline, 'cancelNoticeDeadline') < eff_dt:
+        raise ValueError(f'cancelNoticeDeadline ({cancel_deadline}) precedes effectiveDate ({eff}) for {cid}')
 
-    entry = {
+    raw_surv = record.get('survivingObligations') or []
+    if isinstance(raw_surv, str):
+        raw_surv = [s.strip() for s in raw_surv.split(',') if s.strip()]
+    surv_list = [str(s).strip() for s in raw_surv if str(s).strip()]
+
+    return {
         'id': cid,
         'counterparty': counterparty,
         'agreementType': str(record.get('agreementType') or 'MSA').strip().upper(),
@@ -124,38 +145,72 @@ def upsert_contract(data_dir: Path, record: dict) -> dict:
         'autoRenew': auto_renew,
         'noticeDays': notice_days,
         'cancelNoticeDeadline': cancel_deadline,
-        'handlesPersonalData': bool(record.get('handlesPersonalData')),
-        'survivingObligations': [s.strip() for s in (record.get('survivingObligations') or []) if str(s).strip()],
+        'handlesPersonalData': parse_bool(record.get('handlesPersonalData', False)),
+        'includesConfidentiality': parse_bool(record.get('includesConfidentiality', False)),
+        'survivingObligations': surv_list,
         'owner': str(record.get('owner') or 'Principal').strip(),
         'sourceFile': str(record.get('sourceFile') or '').strip(),
         'notes': str(record.get('notes') or '').strip(),
         'updatedAt': utc_now(),
     }
 
+
+def upsert_contract(data_dir: Path, record: dict) -> dict:
+    entry = _build_contract_entry(record)
     ledger = read_ledger(data_dir)
-    ledger['contracts'][cid] = entry
+    ledger['contracts'][entry['id']] = entry
     atomic_write_json(data_dir / 'obligations.json', ledger)
     return entry
 
 
+def import_contracts(data_dir: Path, source_path: Path) -> list[dict]:
+    raw = json.loads(source_path.expanduser().resolve().read_text(encoding='utf-8'))
+    records = raw.get('contracts') if isinstance(raw, dict) else raw
+    if isinstance(records, dict):
+        records = list(records.values())
+    if not isinstance(records, list):
+        raise ValueError('Import file must contain a JSON array of contract objects (or {"contracts": [...]}).')
+    ledger = read_ledger(data_dir)
+    imported = []
+    for item in records:
+        if not isinstance(item, dict):
+            raise ValueError('Every imported contract entry must be a JSON object.')
+        entry = _build_contract_entry(item)
+        ledger['contracts'][entry['id']] = entry
+        imported.append(entry)
+    atomic_write_json(data_dir / 'obligations.json', ledger)
+    return imported
+
+
 def analyze_vendor_coverage(ledger: dict, counterparty_filter: str | None = None) -> list[dict]:
+    filter_key = normalize_cp_key(counterparty_filter) if counterparty_filter else ''
     grouped: dict[str, list[dict]] = {}
+    display_names: dict[str, str] = {}
+
     for rec in (ledger.get('contracts') or {}).values():
-        cp = str(rec.get('counterparty') or '').strip()
-        if counterparty_filter and cp.lower() != counterparty_filter.strip().lower():
+        if not isinstance(rec, dict):
             continue
-        grouped.setdefault(cp, []).append(rec)
+        cp = str(rec.get('counterparty') or '').strip()
+        key = normalize_cp_key(cp)
+        if not key or (filter_key and key != filter_key):
+            continue
+        grouped.setdefault(key, []).append(rec)
+        display_names.setdefault(key, cp)
 
     reports = []
-    for cp in sorted(grouped):
-        recs = grouped[cp]
-        active_types = {r['agreementType'] for r in recs if r.get('status') == 'active'}
-        handles_pd = any(r.get('handlesPersonalData') and r.get('status') == 'active' for r in recs)
+    for key in sorted(grouped, key=lambda k: display_names[k].lower()):
+        recs = grouped[key]
+        active_recs = [r for r in recs if r.get('status') == 'active']
+        active_types = {r['agreementType'] for r in active_recs}
+        handles_pd = any(r.get('handlesPersonalData') for r in active_recs)
+        has_embedded_conf = any(r.get('includesConfidentiality') for r in active_recs)
         gaps: list[str] = []
         if handles_pd and 'DPA' not in active_types:
             gaps.append('missing_active_dpa_for_personal_data')
-        if (active_types & {'MSA', 'SAAS', 'VENDOR', 'SOW'}) and 'NDA' not in active_types:
+        if (active_types & {'MSA', 'SAAS', 'VENDOR', 'SOW'}) and 'NDA' not in active_types and not has_embedded_conf:
             gaps.append('missing_active_nda')
+        if 'SOW' in active_types and not (active_types & {'MSA', 'VENDOR', 'SAAS'}):
+            gaps.append('missing_active_msa_for_sow')
 
         surviving_expired = [
             {
@@ -168,7 +223,7 @@ def analyze_vendor_coverage(ledger: dict, counterparty_filter: str | None = None
             if r.get('status') in ('expired', 'terminated') and r.get('survivingObligations')
         ]
         reports.append({
-            'counterparty': cp,
+            'counterparty': display_names[key],
             'activeAgreementTypes': sorted(active_types),
             'handlesPersonalData': handles_pd,
             'totalAgreements': len(recs),
@@ -178,12 +233,12 @@ def analyze_vendor_coverage(ledger: dict, counterparty_filter: str | None = None
     return reports
 
 
-def run_sweep(data_dir: Path, as_of: date) -> dict:
-    ledger = read_ledger(data_dir)
+def evaluate_ledger_snapshot(ledger: dict, as_of: date) -> tuple[list[dict], list[dict], list[dict], dict]:
     alerts: list[dict] = []
     items: list[dict] = []
-
     for cid, rec in sorted((ledger.get('contracts') or {}).items()):
+        if not isinstance(rec, dict):
+            continue
         urgency, days_left, action_date = classify_urgency(rec, as_of)
         enriched = {
             **rec,
@@ -208,19 +263,7 @@ def run_sweep(data_dir: Path, as_of: date) -> dict:
 
     items.sort(key=lambda x: (URGENCY_ORDER.get(x['urgency'], 9), x['daysUntilAction'] if x['daysUntilAction'] is not None else 99999, x['id']))
     alerts.sort(key=lambda x: (URGENCY_ORDER.get(x['urgency'], 9), x['daysUntilAction'] if x['daysUntilAction'] is not None else 99999, x['id']))
-
     coverage = analyze_vendor_coverage(ledger)
-    coverage_gaps = [c for c in coverage if c['coverageGaps'] or c['expiredWithSurvivingObligations']]
-
-    fingerprint_payload = {
-        'alerts': [(a['id'], a['urgency'], a['actionDeadline']) for a in alerts],
-        'gaps': [(c['counterparty'], c['coverageGaps'], len(c['expiredWithSurvivingObligations'])) for c in coverage_gaps],
-    }
-    fingerprint = hashlib.sha256(json.dumps(fingerprint_payload, sort_keys=True).encode('utf-8')).hexdigest()[:16]
-
-    prev = ledger.get('lastSweep') or {}
-    outcome = 'no_material_change' if prev.get('fingerprint') == fingerprint else 'material_change'
-
     counts = {
         'overdue': sum(1 for a in alerts if a['urgency'] == 'overdue'),
         'critical_14d': sum(1 for a in alerts if a['urgency'] == 'critical_14d'),
@@ -228,6 +271,29 @@ def run_sweep(data_dir: Path, as_of: date) -> dict:
         'upcoming_60d': sum(1 for a in alerts if a['urgency'] == 'upcoming_60d'),
         'coverageGaps': sum(len(c['coverageGaps']) for c in coverage),
     }
+    return items, alerts, coverage, counts
+
+
+def run_sweep(data_dir: Path, as_of: date) -> dict:
+    ledger = read_ledger(data_dir)
+    items, alerts, coverage, counts = evaluate_ledger_snapshot(ledger, as_of)
+    coverage_gaps = [c for c in coverage if c['coverageGaps'] or c['expiredWithSurvivingObligations']]
+
+    fingerprint_payload = {
+        'alerts': [(a['id'], a['urgency'], a['actionDeadline']) for a in alerts],
+        'gaps': [
+            (
+                c['counterparty'],
+                c['coverageGaps'],
+                [(x['id'], x['survivingObligations']) for x in c['expiredWithSurvivingObligations']],
+            )
+            for c in coverage_gaps
+        ],
+    }
+    fingerprint = hashlib.sha256(json.dumps(fingerprint_payload, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:16]
+
+    prev = ledger.get('lastSweep') or {}
+    outcome = 'no_material_change' if prev.get('fingerprint') == fingerprint else 'material_change'
 
     sweep_result = {
         'asOf': as_of.isoformat(),
@@ -276,10 +342,15 @@ def main() -> int:
     p_up.add_argument('--auto-renew', default='false')
     p_up.add_argument('--notice-days', type=int, default=0)
     p_up.add_argument('--handles-personal-data', default='false')
+    p_up.add_argument('--includes-confidentiality', default='false')
     p_up.add_argument('--surviving', default='', help='Comma-separated surviving obligations')
     p_up.add_argument('--owner', default='Principal')
     p_up.add_argument('--source-file', default='')
     p_up.add_argument('--notes', default='')
+
+    p_imp = sub.add_parser('import', help='Batch import a JSON array of contracts into obligations.json')
+    p_imp.add_argument('--data-dir', required=True)
+    p_imp.add_argument('--file', required=True)
 
     p_ls = sub.add_parser('list', help='List registered contracts')
     p_ls.add_argument('--data-dir', required=True)
@@ -289,7 +360,7 @@ def main() -> int:
     p_sw.add_argument('--data-dir', required=True)
     p_sw.add_argument('--as-of', default=None, help='ISO date YYYY-MM-DD (defaults to UTC today)')
 
-    p_vc = sub.add_parser('vendor-coverage', help='Check NDA/MSA/DPA agreement coverage per counterparty')
+    p_vc = sub.add_parser('vendor-coverage', help='Check NDA/MSA/DPA/SOW agreement coverage per counterparty')
     p_vc.add_argument('--data-dir', required=True)
     p_vc.add_argument('--counterparty', default=None)
 
@@ -299,28 +370,27 @@ def main() -> int:
         if args.cmd == 'upsert':
             surv = [s.strip() for s in args.surviving.split(',') if s.strip()]
             entry = upsert_contract(data_dir, {
-                'id': args.id,
-                'counterparty': args.counterparty,
-                'agreementType': args.agreement_type,
-                'status': args.status,
-                'effectiveDate': args.effective_date,
-                'expiryDate': args.expiry_date,
-                'autoRenew': parse_bool(args.auto_renew),
-                'noticeDays': args.notice_days,
+                'id': args.id, 'counterparty': args.counterparty, 'agreementType': args.agreement_type,
+                'status': args.status, 'effectiveDate': args.effective_date, 'expiryDate': args.expiry_date,
+                'autoRenew': parse_bool(args.auto_renew), 'noticeDays': args.notice_days,
                 'handlesPersonalData': parse_bool(args.handles_personal_data),
-                'survivingObligations': surv,
-                'owner': args.owner,
-                'sourceFile': args.source_file,
-                'notes': args.notes,
+                'includesConfidentiality': parse_bool(args.includes_confidentiality),
+                'survivingObligations': surv, 'owner': args.owner, 'sourceFile': args.source_file, 'notes': args.notes,
             })
             print(json.dumps(entry, indent=2, ensure_ascii=False))
+            return 0
+
+        if args.cmd == 'import':
+            imported = import_contracts(data_dir, Path(args.file))
+            print(json.dumps({'importedCount': len(imported), 'ids': [e['id'] for e in imported]}, indent=2, ensure_ascii=False))
             return 0
 
         if args.cmd == 'list':
             ledger = read_ledger(data_dir)
             rows = list((ledger.get('contracts') or {}).values())
             if args.counterparty:
-                rows = [r for r in rows if r.get('counterparty', '').lower() == args.counterparty.lower()]
+                target = normalize_cp_key(args.counterparty)
+                rows = [r for r in rows if normalize_cp_key(r.get('counterparty', '')) == target]
             print(json.dumps({'count': len(rows), 'contracts': sorted(rows, key=lambda x: x['id'])}, indent=2, ensure_ascii=False))
             return 0
 

@@ -46,7 +46,7 @@ Every contract, exhibit, amendment, email thread, chat message, or PDF/DOCX meta
      [--diff <data-dir>/reviews/<doc-id>.diff.json] \
      --state <data-dir>/gate-state.json
    ```
-5. **Human approval & outbound lock** (always pin `--outbound-file` for external delivery actions; pass `--pre-sign-checklist <path>` or include `preSignChecklist` in `review.json` before `approve_signature`; pass `--waiver-reason "<reason>"` only when the principal explicitly waives a `RED` finding, blind review, or open redlines):
+5. **Human approval & outbound lock** (always pin `--outbound-file` for `send_redline` / `send_legal_notice`; pass `--pre-sign-checklist <path>` or include `preSignChecklist` in `review.json` before `approve_signature`; unresolved `.docx` tracked changes or comments **cannot be waived** on `approve_signature`—clean the execution copy and re-extract/re-verify first. To waive `RED` flags or blind review after explicit principal sign-off, record `waive_red_flag` or pass explicit `--waive blind_review,red_findings --waiver-reason "<reason>"`):
    ```sh
    python3 <plugin-root>/scripts/review_gate.py approve \
      --state <data-dir>/gate-state.json \
@@ -55,7 +55,7 @@ Every contract, exhibit, amendment, email thread, chat message, or PDF/DOCX meta
      --approved-by "<human-name>" \
      --outbound-file <data-dir>/reviews/<doc-id>.outbound.md \
      [--pre-sign-checklist <data-dir>/reviews/<doc-id>.presign.json] \
-     [--waiver-reason "<explicit principal waiver>"]
+     [--waive blind_review,red_findings --waiver-reason "<explicit principal waiver>"]
 
    python3 <plugin-root>/scripts/review_gate.py verify-outbound \
      --state <data-dir>/gate-state.json \

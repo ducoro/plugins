@@ -11,9 +11,10 @@
     <header class="ui-header" data-mark-ignore>
       <div>
         <h1 id="board-title" class="ui-title">Contract Review &amp; Diff Board</h1>
-        <p id="board-subtitle" class="ui-subtitle">Quote-grounded clause triage, V1→V2 stealth revision detection, silent-gap checks, and hash-pinned outbound locks.</p>
+        <p id="board-subtitle" class="ui-subtitle">Quote-grounded clause triage, V1→V2 stealth revision detection, explicit checklists, and hash-pinned outbound locks.</p>
       </div>
       <div class="ui-toolbar">
+        <select id="doc-select" class="ui-select" aria-label="Select contract" hidden></select>
         <select id="severity-filter" class="ui-select" aria-label="Filter severity">
           <option value="all">All severities</option>
           <option value="RED">RED — Escalate</option>
@@ -25,6 +26,7 @@
     </header>
 
     <div class="ui-alert" data-bridge-status hidden></div>
+    <div id="security-alert" class="ui-alert" data-tone="error" data-card="security-alert" data-card-title="Security and Clean-Copy Alerts" hidden></div>
 
     <section class="ui-kpi-grid" data-card="review-kpis" data-card-title="Contract Risk Summary">
       <article class="ui-kpi" data-mark-item="kpi-red" data-mark-label="RED escalation flags">
@@ -35,8 +37,8 @@
         <span class="ui-kpi-label">YELLOW Negotiate</span>
         <span id="kpi-yellow" class="ui-kpi-value">0</span>
       </article>
-      <article class="ui-kpi" data-mark-item="kpi-gaps" data-mark-label="Silent missing clause gaps">
-        <span class="ui-kpi-label">Silent Gaps</span>
+      <article class="ui-kpi" data-mark-item="kpi-gaps" data-mark-label="Checklist gaps and flags">
+        <span class="ui-kpi-label">Checklist Issues</span>
         <span id="kpi-gaps" class="ui-kpi-value">0</span>
       </article>
       <article class="ui-kpi" data-mark-item="kpi-stealth" data-mark-label="Stealth revision edits">
@@ -129,34 +131,69 @@
     </section>
   </main>
 
-  <script id="board-initial-data" type="application/json">{"generatedAt":"","docId":"—","title":"No Contract Loaded","counterparty":"—","documentType":"—","partySide":"—","overallTier":"—","disclaimerText":"Operational contract screening only; not formal legal advice.","independentReviewCleared":false,"summary":{"redCount":0,"yellowCount":0,"silentGapCount":0,"stealthEditCount":0,"findingCount":0,"validApprovalCount":0},"findings":[],"silentGaps":[],"diffChanges":[],"approvals":[]}</script>
+  <script id="board-initial-data" type="application/json">{"generatedAt":"","activeDocId":"","documents":[],"docId":"—","title":"No Contract Loaded","counterparty":"—","documentType":"—","partySide":"—","overallTier":"—","disclaimerText":"Operational contract screening only; not formal legal advice.","independentReviewCleared":false,"riskMatrix":null,"openTrackedChangeCount":0,"openCommentCount":0,"untrustedSignals":[],"summary":{"redCount":0,"yellowCount":0,"silentGapCount":0,"checklistIssueCount":0,"stealthEditCount":0,"findingCount":0,"validApprovalCount":0,"untrustedSignalCount":0},"findings":[],"silentGaps":[],"explicitChecklists":[],"diffChanges":[],"approvals":[]}</script>
   <script type="module">
     import { createBoardBridge } from './assets/board-sdk-bridge.js';
 
-    const state = { data: null, severity: 'all', focused: '' };
+    const state = { root: null, activeDocId: '', severity: 'all', focused: '' };
+    const docSel = document.getElementById('doc-select');
     const sevSel = document.getElementById('severity-filter');
     const findingsBody = document.getElementById('findings-body');
     const diffsBody = document.getElementById('diffs-body');
     const gapsBody = document.getElementById('gaps-body');
     const approvalsBody = document.getElementById('approvals-body');
 
+    const SIDE_LABELS = {
+      buyer_customer: 'Buyer / Customer', seller_vendor: 'Seller / Vendor',
+      licensor: 'Licensor', licensee: 'Licensee',
+      disclosing_party: 'Disclosing Party', receiving_party: 'Receiving Party',
+      mutual_partner: 'Mutual Partner', data_controller: 'Data Controller', data_processor: 'Data Processor',
+    };
+    const ACTION_LABELS = {
+      send_redline: 'Send Redline', approve_signature: 'Approve Signature',
+      send_legal_notice: 'Send Legal Notice', waive_red_flag: 'Waive RED Flag',
+    };
+    const STATUS_LABELS = { pass: 'Pass', gap: 'Gap', flag: 'Flag', fail: 'Fail', not_applicable: 'N/A' };
+    const RULE_LABELS = {
+      hidden_vanish_text: 'Hidden Text', prompt_injection: 'Prompt Injection', wire_fraud_cue: 'Payment / Wire Fraud Cue',
+    };
+
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
-
+    function humanKey(k) {
+      return String(k || '').replace(/_/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
+    }
     function tierBadge(tier) {
       const t = String(tier || '').toUpperCase();
       if (t === 'RED') return 'ui-badge-destructive';
       if (t === 'YELLOW') return 'ui-badge-warning';
       return 'ui-badge-secondary';
     }
+    function currentDoc() {
+      const root = state.root || {};
+      const docs = Array.isArray(root.documents) && root.documents.length ? root.documents : null;
+      if (!docs) return root;
+      return docs.find((x) => x.docId === state.activeDocId) || docs[0];
+    }
 
     function render() {
-      const d = state.data || { summary: {}, findings: [], silentGaps: [], diffChanges: [], approvals: [] };
+      const root = state.root || {};
+      const docs = Array.isArray(root.documents) ? root.documents : [];
+      if (docs.length > 1) {
+        docSel.hidden = false;
+        docSel.innerHTML = docs.map((x) => `<option value="${esc(x.docId)}">${esc(x.title)} (${esc(x.overallTier)})</option>`).join('');
+        docSel.value = currentDoc().docId || docs[0].docId;
+      } else {
+        docSel.hidden = true;
+      }
+
+      const d = currentDoc() || { summary: {}, findings: [], silentGaps: [], explicitChecklists: [], diffChanges: [], approvals: [] };
       const s = d.summary || {};
+      const sideLabel = SIDE_LABELS[d.partySide] || d.partySide || '—';
       document.getElementById('board-title').textContent = `${d.title || 'Contract Review'} — ${d.overallTier || '—'}`;
-      document.getElementById('board-subtitle').textContent = `Counterparty: ${d.counterparty || '—'} · Type: ${d.documentType || '—'} · Side: ${d.partySide || '—'}`;
-      document.getElementById('updated-at').textContent = d.generatedAt ? `Updated ${d.generatedAt}` : 'No snapshot yet';
+      document.getElementById('board-subtitle').textContent = `Counterparty: ${d.counterparty || '—'} · Type: ${d.documentType || '—'} · Side: ${sideLabel}`;
+      document.getElementById('updated-at').textContent = root.generatedAt ? `Updated ${root.generatedAt}` : 'No snapshot yet';
       document.getElementById('doc-meta').textContent = `Doc ${d.docId || '—'}`;
       document.getElementById('blind-meta').textContent = d.independentReviewCleared
         ? 'Adversarial blind review: cleared'
@@ -164,8 +201,23 @@
       document.getElementById('diff-meta').textContent = (d.diffChanges || []).length
         ? `${d.diffChanges.length} highlighted change(s) · ${s.stealthEditCount ?? 0} stealth`
         : 'No V1→V2 diff loaded';
-      if (d.disclaimerText) {
-        document.getElementById('disclaimer-note').textContent = d.disclaimerText;
+      if (d.disclaimerText) document.getElementById('disclaimer-note').textContent = d.disclaimerText;
+
+      const secEl = document.getElementById('security-alert');
+      const alerts = [];
+      const sigs = d.untrustedSignals || [];
+      if (sigs.length) {
+        const names = [...new Set(sigs.map((x) => RULE_LABELS[x.rule] || humanKey(x.rule)))].join(', ');
+        alerts.push(`Untrusted signals detected (${sigs.length}): ${names}`);
+      }
+      if ((d.openTrackedChangeCount || 0) > 0 || (d.openCommentCount || 0) > 0) {
+        alerts.push(`Unresolved DOCX markup blocks signature: ${d.openTrackedChangeCount || 0} open tracked change(s), ${d.openCommentCount || 0} comment(s)`);
+      }
+      if (alerts.length) {
+        secEl.hidden = false;
+        secEl.textContent = alerts.join(' · ');
+      } else {
+        secEl.hidden = true;
       }
 
       const kRed = document.getElementById('kpi-red');
@@ -174,16 +226,18 @@
       const kYel = document.getElementById('kpi-yellow');
       kYel.textContent = s.yellowCount ?? 0;
       kYel.dataset.tone = (s.yellowCount ?? 0) > 0 ? 'warning' : '';
+      const gapTotal = s.checklistIssueCount ?? s.silentGapCount ?? 0;
       const kGap = document.getElementById('kpi-gaps');
-      kGap.textContent = s.silentGapCount ?? 0;
-      kGap.dataset.tone = (s.silentGapCount ?? 0) > 0 ? 'warning' : '';
+      kGap.textContent = gapTotal;
+      kGap.dataset.tone = gapTotal > 0 ? 'warning' : '';
       const kSt = document.getElementById('kpi-stealth');
       kSt.textContent = s.stealthEditCount ?? 0;
       kSt.dataset.tone = (s.stealthEditCount ?? 0) > 0 ? 'destructive' : '';
 
+      const findingCols = bridge.hasSdkControls() ? 5 : 4;
       const filtered = (d.findings || []).filter((f) => state.severity === 'all' || String(f.severity || '').toUpperCase() === state.severity);
       if (!filtered.length) {
-        findingsBody.innerHTML = '<tr><td colspan="5"><div class="ui-empty-inline">No clause findings match this severity filter.</div></td></tr>';
+        findingsBody.innerHTML = `<tr><td colspan="${findingCols}"><div class="ui-empty-inline">No clause findings match this severity filter.</div></td></tr>`;
       } else {
         findingsBody.innerHTML = filtered.map((f) => {
           const sev = String(f.severity || 'GREEN').toUpperCase();
@@ -212,8 +266,8 @@
         diffsBody.innerHTML = '<tr><td colspan="4"><div class="ui-empty-inline">No revision diff records present for this contract.</div></td></tr>';
       } else {
         diffsBody.innerHTML = diffs.map((c) => {
-          const modeBadge = c.stealth ? '<span class="ui-badge ui-badge-destructive">stealth</span>' : '<span class="ui-badge ui-badge-secondary">tracked</span>';
-          const cats = (c.categories || []).join(', ');
+          const modeBadge = c.stealth ? '<span class="ui-badge ui-badge-destructive">Stealth</span>' : '<span class="ui-badge ui-badge-secondary">Tracked</span>';
+          const cats = (c.categories || []).map(humanKey).join(', ');
           return `<tr data-card="diff-${esc(c.changeId)}" data-card-title="Diff ${esc(c.changeId)}" data-mark-item="diff-${esc(c.changeId)}" data-mark-label="${esc(c.location)}">
             <td>${modeBadge}</td>
             <td><div class="ui-mono">${esc(c.location)}</div><div class="ui-muted">${esc(cats)}</div></td>
@@ -232,21 +286,22 @@
         matrixEl.hidden = true;
       }
 
-      const allChecks = [
-        ...(d.silentGaps || []).map((g) => ({ group: 'Silent Gap', ...g })),
-        ...(d.explicitChecklists || []),
-      ];
+      const silentRows = (d.silentGaps || []).map((g) => ({ ...g, group: 'Silent Gap', cardId: `gap-${g.key}` }));
+      const extraRows = (d.explicitChecklists || []).map((g) => {
+        const slug = String(g.group || 'check').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        return { ...g, cardId: `checklist-${slug}-${g.key}` };
+      });
+      const allChecks = [...silentRows, ...extraRows];
       if (!allChecks.length) {
         gapsBody.innerHTML = '<tr><td colspan="4"><div class="ui-empty-inline">Explicit screening checklists not yet populated.</div></td></tr>';
       } else {
         gapsBody.innerHTML = allChecks.map((g) => {
           const st = String(g.status || '').toLowerCase();
           const badge = st === 'fail' ? 'ui-badge-destructive' : (st === 'gap' || st === 'flag') ? 'ui-badge-warning' : 'ui-badge-secondary';
-          const rowId = `${g.group || 'check'}-${g.key}`.replace(/[^a-zA-Z0-9_-]+/g, '-');
-          return `<tr data-card="gap-${esc(rowId)}" data-card-title="${esc(g.key)}" data-mark-item="gap-${esc(rowId)}" data-mark-label="${esc(g.group)}: ${esc(g.key)}">
+          return `<tr data-card="${esc(g.cardId)}" data-card-title="${esc(humanKey(g.key))}" data-mark-item="${esc(g.cardId)}" data-mark-label="${esc(g.group)}: ${esc(humanKey(g.key))}">
             <td><span class="ui-badge ui-badge-outline">${esc(g.group || 'Silent Gap')}</span></td>
-            <td class="ui-mono">${esc(g.key)}</td>
-            <td><span class="ui-badge ${badge}">${esc(g.status)}</span></td>
+            <td><div>${esc(humanKey(g.key))}</div><div class="ui-muted ui-mono">${esc(g.key)}</div></td>
+            <td><span class="ui-badge ${badge}">${esc(STATUS_LABELS[st] || g.status)}</span></td>
             <td class="ui-muted">${esc(g.note || '—')}</td>
           </tr>`;
         }).join('');
@@ -258,10 +313,10 @@
       } else {
         approvalsBody.innerHTML = approvals.map((ap) => {
           const tone = ap.status === 'valid' ? 'ui-badge-secondary' : 'ui-badge-destructive';
-          const label = ap.status === 'valid' ? 'valid' : 'invalidated (changed)';
-          const waiver = ap.waiverReason ? ` <span class="ui-badge ui-badge-warning">waived</span>` : '';
-          return `<tr data-card="approval-${esc(ap.key)}" data-card-title="Approval: ${esc(ap.action)}" data-mark-item="approval-${esc(ap.key)}" data-mark-label="${esc(ap.action)}">
-            <td><strong>${esc(ap.action)}</strong>${waiver}</td>
+          const label = ap.status === 'valid' ? 'Valid' : 'Invalidated (Changed)';
+          const waiver = ap.waiverReason ? ` <span class="ui-badge ui-badge-warning">Waived</span>` : '';
+          return `<tr data-card="approval-${esc(ap.key)}" data-card-title="Approval: ${esc(ACTION_LABELS[ap.action] || ap.action)}" data-mark-item="approval-${esc(ap.key)}" data-mark-label="${esc(ACTION_LABELS[ap.action] || ap.action)}">
+            <td><strong>${esc(ACTION_LABELS[ap.action] || ap.action)}</strong>${waiver}</td>
             <td>${esc(ap.approvedBy)}</td>
             <td class="ui-mono">${esc(ap.outboundSha)}</td>
             <td><span class="ui-badge ${tone}">${esc(label)}</span></td>
@@ -274,11 +329,35 @@
 
     const bridge = createBoardBridge({
       boardId: 'contract-review-board',
-      defaultView: { severity: 'all' },
-      onData: (data) => { state.data = data; render(); },
-      onApplyView: (v) => { state.severity = v.severity || 'all'; sevSel.value = state.severity; render(); },
-      getView: () => ({ severity: state.severity }),
+      defaultView: { severity: 'all', docId: '' },
+      onData: (data) => {
+        state.root = data;
+        const docs = Array.isArray(data?.documents) ? data.documents : [];
+        if (!state.activeDocId || (docs.length && !docs.some((x) => x.docId === state.activeDocId))) {
+          state.activeDocId = data?.activeDocId || data?.docId || '';
+        }
+        render();
+      },
+      onApplyView: (v) => {
+        state.severity = v.severity || 'all';
+        if (v.docId) state.activeDocId = v.docId;
+        sevSel.value = state.severity;
+        render();
+      },
+      getView: () => ({ severity: state.severity, docId: state.activeDocId }),
       commands: {
+        selectDoc: {
+          describe: 'Switch active contract displayed on the board by docId',
+          params: { docId: 'string' },
+          run: ({ docId }) => {
+            const docs = Array.isArray(state.root?.documents) ? state.root.documents : [];
+            if (!docs.some((x) => x.docId === docId)) throw new Error(`Unknown docId: ${docId}`);
+            state.activeDocId = docId;
+            state.focused = '';
+            render();
+            return { docId };
+          },
+        },
         filterSeverity: {
           describe: 'Filter findings by severity (all|RED|YELLOW|GREEN)',
           params: { severity: 'string' },
@@ -295,7 +374,14 @@
           params: { id: 'string' },
           run: ({ id }) => {
             if (typeof id !== 'string' || !id.trim()) throw new Error('id is required');
-            state.focused = id.trim();
+            const targetId = id.trim();
+            const d = currentDoc();
+            const match = (d?.findings || []).find((x) => x.id === targetId);
+            if (match && state.severity !== 'all' && String(match.severity || '').toUpperCase() !== state.severity) {
+              state.severity = 'all';
+              sevSel.value = 'all';
+            }
+            state.focused = targetId;
             render();
             document.querySelector(`[data-card="finding-${CSS.escape(state.focused)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return { focused: state.focused };
@@ -309,15 +395,16 @@
       },
     });
 
+    docSel.addEventListener('change', () => { state.activeDocId = docSel.value; state.focused = ''; render(); bridge.persistView(); });
     sevSel.addEventListener('change', () => { state.severity = sevSel.value; render(); bridge.persistView(); });
     document.getElementById('blind-review-btn').addEventListener('click', (e) => {
-      const docId = state.data?.docId || 'current-contract';
+      const docId = currentDoc()?.docId || 'current-contract';
       bridge.stageDraft(`Run isolated read-only adversarial blind review on contract "${docId}" across all 3 lenses, re-run review_gate.py verify-review, and refresh contract-review-board.`, e.currentTarget);
     });
     findingsBody.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-act="discuss"]');
       if (!btn) return;
-      const f = (state.data?.findings || []).find((x) => x.id === btn.dataset.id);
+      const f = (currentDoc()?.findings || []).find((x) => x.id === btn.dataset.id);
       if (f) bridge.stageDraft(`Review clause finding "${f.clauseRef || f.id}" (${f.severity}): refine the proposed redline and confirm whether we should negotiate or accept.`, btn);
     });
 
