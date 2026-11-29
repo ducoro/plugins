@@ -17,6 +17,7 @@
 | [Software Stewardship](plugins/software-stewardship) | 面向长期软件仓库维护：真实 Git 体检、实时 OSV 漏洞与许可证扫描、防漂移 SHA 审批锁、发布平台硬规则与静默监控展板 | `PLUGIN.md` + 手册 + Git/OSV/门禁/脉搏脚本 + 展板 |
 | [Legal Compliance](plugins/legal-compliance) | 合同审阅、`.docx` 原生暗改比对、NDA 分诊、原文锚定与防底线泄漏审批锁、签约后自动续约与协议覆盖静默巡检 | `PLUGIN.md` + 手册 + OOXML 比对/门禁/台账脚本 + 展板 |
 | [Sales Pipeline](plugins/sales-pipeline) | B2B 售前商机卫生体检、滑期缺口推演、零编造 `Decimal` 报价与 RFP Go/No-Go 门禁、防发错人与泄底牌外发锁、赢丢单比价复盘 | `PLUGIN.md` + 手册 + 商机/报价/外发护栏脚本 + 展板 |
+| [Product Design](plugins/product-design) | W3C DTCG/CSS 设计系统 Token 漂移体检、WCAG 2.1 AA 精确对比度与标记审计、原文强溯源研究综合、防篡改研发交付与 UX 文案门禁、设计还原度 QA | `PLUGIN.md` + 手册 + Token/无障碍/研究/交付门禁脚本 + 展板 |
 
 ## 使用方式
 

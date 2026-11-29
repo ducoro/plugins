@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Design Quality &amp; Accessibility Board</title>
+  <link rel="stylesheet" href="./assets/board-ui.css" />
+</head>
+<body>
+  <main class="ui-shell" data-export-frame="main">
+    <header class="ui-header" data-mark-ignore>
+      <div>
+        <h1 id="board-title" class="ui-title">Design Quality &amp; Accessibility Board</h1>
+        <p id="board-subtitle" class="ui-subtitle">Design-token integrity, WCAG 2.1 AA contrast math, static markup checks, manual assistive-tech checks, and parity QA status.</p>
+      </div>
+      <div class="ui-toolbar">
+        <select id="severity-filter" class="ui-select" aria-label="Filter accessibility severity">
+          <option value="all">All severities</option>
+          <option value="P0">P0 — Blocker</option>
+          <option value="P1">P1 — Major</option>
+          <option value="P2">P2 — Warning</option>
+        </select>
+        <button id="audit-btn" class="ui-btn ui-btn-primary" data-requires-sdk>Stage Quality Audit</button>
+      </div>
+    </header>
+
+    <div class="ui-alert" role="status" aria-live="polite" data-bridge-status hidden></div>
+    <div id="disclaimer-alert" class="ui-alert" role="status" aria-live="polite" data-tone="warn" hidden></div>
+
+    <section class="ui-kpi-grid" aria-label="Design quality key metrics" data-card="quality-kpis" data-card-title="Design Quality Summary">
+      <article class="ui-kpi" data-mark-item="kpi-tokens" data-mark-label="Unique design tokens">
+        <span class="ui-kpi-label">Unique Tokens</span>
+        <span id="kpi-tokens" class="ui-kpi-value">0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-token-blockers" data-mark-label="Token blockers">
+        <span class="ui-kpi-label">Token Blockers</span>
+        <span id="kpi-token-blockers" class="ui-kpi-value">0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-a11y-p0" data-mark-label="WCAG P0 and P1 issues">
+        <span class="ui-kpi-label">A11y P0 / P1</span>
+        <span id="kpi-a11y-p0" class="ui-kpi-value">0 / 0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-hardcoded" data-mark-label="Hardcoded source colors">
+        <span class="ui-kpi-label">Hardcoded Colors</span>
+        <span id="kpi-hardcoded" class="ui-kpi-value">0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-parity" data-mark-label="Blocked Parity QA">
+        <span class="ui-kpi-label">Parity QA Blocked</span>
+        <span id="kpi-parity" class="ui-kpi-value">0</span>
+      </article>
+    </section>
+
+    <section class="ui-section" aria-labelledby="contrast-heading" data-card="contrast-matrix" data-card-title="WCAG 2.1 AA Contrast Checks">
+      <div class="ui-section-head">
+        <h2 id="contrast-heading" class="ui-section-title">Exact sRGB Contrast Matrix (Tokens &amp; Explicit Pairs)</h2>
+        <span id="quality-meta" class="ui-muted">Not audited yet</span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table" aria-label="WCAG 2.1 AA contrast ratio checks">
+          <thead>
+            <tr>
+              <th scope="col">Status</th>
+              <th scope="col">Pair / Scope</th>
+              <th scope="col">Foreground</th>
+              <th scope="col">Background</th>
+              <th scope="col" class="is-num">Ratio</th>
+              <th scope="col" class="is-num">Required</th>
+            </tr>
+          </thead>
+          <tbody id="contrast-body"></tbody>
+        </table>
+      </div>
+      <div id="token-notes" class="ui-muted"></div>
+    </section>
+
+    <section class="ui-section" aria-labelledby="findings-heading" data-card="a11y-findings" data-card-title="Accessibility &amp; Token Findings">
+      <div class="ui-section-head">
+        <h2 id="findings-heading" class="ui-section-title">Automated Findings (WCAG 2.1 AA &amp; Token Integrity)</h2>
+        <span id="findings-meta" class="ui-muted">0 findings</span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table" aria-label="Automated accessibility and design token findings">
+          <thead>
+            <tr>
+              <th scope="col">Severity</th>
+              <th scope="col">Code / Criterion</th>
+              <th scope="col">Location</th>
+              <th scope="col">Detail</th>
+            </tr>
+          </thead>
+          <tbody id="findings-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ui-section" aria-labelledby="parity-heading" data-card="parity-and-manual" data-card-title="Parity QA &amp; Mandatory Manual Checks">
+      <div class="ui-section-head">
+        <h2 id="parity-heading" class="ui-section-title">Design-Parity QA &amp; Residual Manual Assistive-Tech Checks</h2>
+        <span id="manual-meta" class="ui-muted">0 manual checks</span>
+      </div>
+      <div id="parity-list" class="ui-card-grid"></div>
+      <div class="ui-table-wrap">
+        <table class="ui-table" aria-label="Mandatory manual assistive technology checks">
+          <thead>
+            <tr>
+              <th scope="col">WCAG</th>
+              <th scope="col">Check ID</th>
+              <th scope="col">Required Live / Assistive-Tech Verification</th>
+            </tr>
+          </thead>
+          <tbody id="manual-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script id="board-initial-data" type="application/json">{"generatedAt":"","asOf":"—","tokenPassed":null,"a11yPassed":null,"noMaterialChange":false,"summary":{"totalTokens":0,"tokenBlockers":0,"breakingTokenChanges":0,"nonSrgbTokens":0,"hardcodedColors":0,"missingThemePairs":0,"a11yP0":0,"a11yP1":0,"a11yP2":0,"manualChecksRemaining":0,"parityBlockedCount":0},"tokenBlockers":[],"breakingTokenChanges":[],"nonSrgbTokens":[],"contrastChecks":[],"hardcodedColors":[],"hardcodedColorsTotal":0,"missingDarkPairs":[],"missingLightPairs":[],"a11yFindings":[],"manualChecksRequired":[],"automatedCoverageDisclaimer":"","parityQaItems":[]}</script>
+  <script type="module">
+    import { createBoardBridge } from './assets/board-sdk-bridge.js';
+
+    const VALID_SEVERITIES = new Set(['all', 'P0', 'P1', 'P2']);
+    const state = { data: null, severity: 'all' };
+    const sevSel = document.getElementById('severity-filter');
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function sevBadge(sev) {
+      if (sev === 'P0' || sev === 'FAIL' || sev === 'blocked') return 'ui-badge-destructive';
+      if (sev === 'P1' || sev === 'P2' || sev === 'WARN') return 'ui-badge-warning';
+      return 'ui-badge-secondary';
+    }
+    function describeTokenBlocker(tb) {
+      if (tb.missingRef) return `Undefined ref ${tb.missingRef}`;
+      if (Array.isArray(tb.cycle)) return `Cycle: ${tb.cycle.join(' -> ')}`;
+      if (tb.code === 'breaking_token_change') return `Removed/renamed ${tb.mode || ''} token ${tb.token || ''}`.trim();
+      if (tb.fgValue || tb.bgValue) return `${tb.fgValue || '?'} on ${tb.bgValue || '?'} (${tb.ratio ?? '?'}:1 < ${tb.required ?? '?'}:1)`;
+      return tb.detail || tb.reason || 'Token integrity blocker';
+    }
+
+    function render() {
+      const d = state.data || { summary: {} };
+      const s = d.summary || {};
+
+      document.getElementById('kpi-tokens').textContent = s.totalTokens ?? 0;
+      const kTb = document.getElementById('kpi-token-blockers');
+      kTb.textContent = s.tokenBlockers ?? 0;
+      kTb.dataset.tone = (s.tokenBlockers ?? 0) > 0 ? 'destructive' : '';
+      const kA = document.getElementById('kpi-a11y-p0');
+      kA.textContent = `${s.a11yP0 ?? 0} / ${s.a11yP1 ?? 0}`;
+      kA.dataset.tone = (s.a11yP0 ?? 0) > 0 ? 'destructive' : ((s.a11yP1 ?? 0) > 0 ? 'warning' : '');
+      const kHc = document.getElementById('kpi-hardcoded');
+      kHc.textContent = s.hardcodedColors ?? 0;
+      kHc.dataset.tone = (s.hardcodedColors ?? 0) > 0 ? 'warning' : '';
+      const kPq = document.getElementById('kpi-parity');
+      kPq.textContent = s.parityBlockedCount ?? 0;
+      kPq.dataset.tone = (s.parityBlockedCount ?? 0) > 0 ? 'destructive' : '';
+
+      const sweepNote = d.noMaterialChange ? 'No Material Change' : 'Live Audit';
+      document.getElementById('quality-meta').textContent = `As of ${d.asOf || '—'} · ${sweepNote} · Theme pair gaps: ${s.missingThemePairs ?? 0} · Non-sRGB tokens: ${s.nonSrgbTokens ?? 0}`;
+
+      const notes = [];
+      if ((d.missingDarkPairs || []).length) notes.push(`Missing dark pairs: ${d.missingDarkPairs.join(', ')}`);
+      if ((d.missingLightPairs || []).length) notes.push(`Missing light pairs: ${d.missingLightPairs.join(', ')}`);
+      if ((d.nonSrgbTokens || []).length) notes.push(`Wide-gamut non-sRGB tokens (verify sRGB pairs separately): ${d.nonSrgbTokens.map((x) => `${x.mode}:${x.token}`).join(', ')}`);
+      document.getElementById('token-notes').textContent = notes.join(' · ');
+
+      const disc = document.getElementById('disclaimer-alert');
+      if (d.automatedCoverageDisclaimer) {
+        disc.textContent = d.automatedCoverageDisclaimer;
+        disc.hidden = false;
+      } else {
+        disc.hidden = true;
+      }
+
+      const cBody = document.getElementById('contrast-body');
+      const checks = d.contrastChecks || [];
+      if (!checks.length) {
+        cBody.innerHTML = '<tr><td colspan="6" class="ui-empty-inline">No contrast pairs audited yet.</td></tr>';
+      } else {
+        cBody.innerHTML = checks.map((c) => {
+          const label = c.label || (c.pair ? `[${c.mode || 'light'}] ${c.pair}` : (c.name || 'pair'));
+          const fg = c.fg || c.fgValue || '—';
+          const bg = c.bg || c.bgValue || '—';
+          const ratioStr = c.ratio != null ? `${c.ratio}:1` : 'INVALID';
+          const st = c.passed ? 'PASS' : 'FAIL';
+          return `<tr>
+            <td><span class="ui-badge ${sevBadge(st)}">${esc(st)}</span></td>
+            <td>${esc(label)}</td>
+            <td class="ui-mono">${esc(fg)}</td>
+            <td class="ui-mono">${esc(bg)}</td>
+            <td class="is-num ui-mono">${esc(ratioStr)}</td>
+            <td class="is-num ui-mono">${esc(c.required)}:1</td>
+          </tr>`;
+        }).join('');
+      }
+
+      const combined = [];
+      for (const tb of (d.tokenBlockers || [])) {
+        combined.push({
+          severity: tb.code === 'breaking_token_change' ? 'P1' : 'P0',
+          code: tb.code || 'token_blocker',
+          criterion: 'Design System',
+          location: tb.token || tb.pair || tb.mode || 'tokens',
+          detail: describeTokenBlocker(tb),
+        });
+      }
+      for (const f of (d.a11yFindings || [])) {
+        combined.push({
+          severity: f.severity || 'P1',
+          code: f.code || 'a11y',
+          criterion: f.criterion || 'WCAG',
+          location: `${f.file || ''}${f.line ? ':' + f.line : ''}`,
+          detail: f.detail || '',
+        });
+      }
+      const hcList = d.hardcodedColors || [];
+      const hcTotal = d.hardcodedColorsTotal ?? hcList.length;
+      const hcShown = hcList.slice(0, 25);
+      for (const hc of hcShown) {
+        combined.push({
+          severity: 'P2',
+          code: 'hardcoded_color',
+          criterion: 'Token Hygiene',
+          location: `${hc.file}:${hc.line}`,
+          detail: `Raw color value ${hc.value} outside token definitions`,
+        });
+      }
+
+      const filtered = state.severity === 'all' ? combined : combined.filter((x) => x.severity === state.severity);
+      const hcTruncNote = hcTotal > hcShown.length ? ` (hardcoded colors capped at ${hcShown.length} of ${hcTotal})` : '';
+      document.getElementById('findings-meta').textContent = `${filtered.length} shown / ${combined.length} listed${hcTruncNote}`;
+      const fBody = document.getElementById('findings-body');
+      if (!filtered.length) {
+        fBody.innerHTML = '<tr><td colspan="4" class="ui-empty-inline">No matching findings.</td></tr>';
+      } else {
+        fBody.innerHTML = filtered.map((x) => `<tr>
+          <td><span class="ui-badge ${sevBadge(x.severity)}">${esc(x.severity)}</span></td>
+          <td><span class="ui-mono">${esc(x.code)}</span> <span class="ui-muted">(${esc(x.criterion)})</span></td>
+          <td class="ui-mono">${esc(x.location)}</td>
+          <td>${esc(x.detail)}</td>
+        </tr>`).join('');
+      }
+
+      const pList = document.getElementById('parity-list');
+      const pItems = d.parityQaItems || [];
+      if (!pItems.length) {
+        pList.innerHTML = '<div class="ui-empty">No post-implementation Design-Parity QA records yet.</div>';
+      } else {
+        pList.innerHTML = pItems.map((item) => {
+          const st = String(item.status || 'blocked');
+          const openRows = (item.openDefects || []).map((df) => `<div class="ui-muted">[${esc(df.severity)}] ${esc(df.summary || df.id)}</div>`).join('');
+          const missingLine = (item.missingSurfaces || []).length ? `<div class="ui-muted">Missing surfaces: ${esc(item.missingSurfaces.join(', '))}</div>` : '';
+          return `<article class="ui-card">
+            <div class="ui-meta-row">
+              <span class="ui-badge ${sevBadge(st)}">${esc(st.toUpperCase())}</span>
+              <span class="ui-item-title">${esc(item.title)}</span>
+            </div>
+            <div class="ui-muted">Viewport: ${esc(item.viewport)} · Surfaces: ${(item.surfacesChecked || []).length}/5</div>
+            ${missingLine}
+            ${openRows || (missingLine ? '' : '<div class="ui-muted">All P0/P1/P2 parity checks clear.</div>')}
+          </article>`;
+        }).join('');
+      }
+
+      const manual = d.manualChecksRequired || [];
+      document.getElementById('manual-meta').textContent = `${manual.length} manual checks required`;
+      const mBody = document.getElementById('manual-body');
+      if (!manual.length) {
+        mBody.innerHTML = '<tr><td colspan="3" class="ui-empty-inline">Run a11y_audit.py to populate required manual assistive-tech checks.</td></tr>';
+      } else {
+        mBody.innerHTML = manual.map((m) => `<tr>
+          <td><span class="ui-badge ui-badge-outline">${esc(m.criterion)}</span></td>
+          <td class="ui-mono">${esc(m.id)}</td>
+          <td>${esc(m.check)}</td>
+        </tr>`).join('');
+      }
+    }
+
+    const bridge = createBoardBridge({
+      boardId: 'design-quality-board',
+      defaultView: { severity: 'all' },
+      onData: (data) => { state.data = data; render(); },
+      onApplyView: (view) => {
+        state.severity = VALID_SEVERITIES.has(view.severity) ? view.severity : 'all';
+        sevSel.value = state.severity;
+        render();
+      },
+      getView: () => ({ severity: state.severity }),
+      commands: {
+        filterSeverity: ({ severity = 'all' } = {}) => {
+          if (!VALID_SEVERITIES.has(severity)) return { ok: false, error: `Invalid severity: ${severity}` };
+          state.severity = severity;
+          sevSel.value = severity;
+          render();
+          bridge.persistView();
+          return { ok: true, severity };
+        },
+      },
+    });
+
+    sevSel.addEventListener('change', () => {
+      state.severity = VALID_SEVERITIES.has(sevSel.value) ? sevSel.value : 'all';
+      render();
+      bridge.persistView();
+    });
+    document.getElementById('audit-btn').addEventListener('click', (e) => {
+      bridge.stageDraft('Run product-design token_audit.py and a11y_audit.py on the current design system and summarize any P0/P1 blockers or drift.', e.currentTarget);
+    });
+    bridge.start();
+  </script>
+</body>
+</html>

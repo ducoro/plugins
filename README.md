@@ -17,6 +17,7 @@ Each plugin packages a **Domain Role** (`PLUGIN.md`), progressively disclosed on
 | [Software Stewardship](plugins/software-stewardship) | Keep a living codebase healthy with real Git audits, live OSV CVE/license checks, SHA approval locks, release protocols, and quiet boards | `PLUGIN.md` + Playbooks + Git/OSV/Gate/Pulse Scripts + Boards |
 | [Legal Compliance](plugins/legal-compliance) | Screen commercial contracts with native OOXML stealth-diff detection, quote-grounded outbound locks, NDA triage, and quiet renewal/coverage sweeps | `PLUGIN.md` + Playbooks + OOXML Diff/Gate/Ledger Scripts + Boards |
 | [Sales Pipeline](plugins/sales-pipeline) | Audit CRM hygiene and slip scenarios, enforce zero-fabrication Decimal quoting and RFP Go/No-Go gates, lock outbound outreach, and track win/loss comparables | `PLUGIN.md` + Playbooks + Pipeline/Quote/Outreach Guard Scripts + Boards |
+| [Product Design](plugins/product-design) | Audit W3C DTCG/CSS design tokens and WCAG 2.1 AA contrast/markup, ground user research quotes, enforce tamper-proof developer handoff & UX copy gates, and run design-parity QA | `PLUGIN.md` + Playbooks + Token/A11y/Research/Handoff Scripts + Boards |
 
 ## Use this marketplace
 

@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Research Synthesis &amp; Handoff Gate Board</title>
+  <link rel="stylesheet" href="./assets/board-ui.css" />
+</head>
+<body>
+  <main class="ui-shell" data-export-frame="main">
+    <header class="ui-header" data-mark-ignore>
+      <div>
+        <h1 id="board-title" class="ui-title">Research Synthesis &amp; Handoff Gate Board</h1>
+        <p id="board-subtitle" class="ui-subtitle">Quote-grounded user research prevalence, insight-to-decision traceability, 10-item handoff checklists, waivers, and sha256 lock freshness.</p>
+      </div>
+      <div class="ui-toolbar">
+        <select id="lock-filter" class="ui-select" aria-label="Filter handoff lock state">
+          <option value="all">All handoffs</option>
+          <option value="locked">Locked</option>
+          <option value="locked_waived">Locked (Waived)</option>
+          <option value="eval_stale">Stale Lock</option>
+          <option value="unlocked">Unlocked / Blocked</option>
+        </select>
+        <button id="handoff-btn" class="ui-btn ui-btn-primary" data-requires-sdk>Stage Handoff Review</button>
+      </div>
+    </header>
+
+    <div class="ui-alert" role="status" aria-live="polite" data-bridge-status hidden></div>
+    <div id="stale-alert" class="ui-alert" role="alert" aria-live="assertive" data-tone="error" hidden></div>
+
+    <section class="ui-kpi-grid" aria-label="Research and handoff summary metrics" data-card="research-handoff-kpis" data-card-title="Research &amp; Handoff Summary">
+      <article class="ui-kpi" data-mark-item="kpi-themes" data-mark-label="Verified research themes">
+        <span class="ui-kpi-label">Verified Themes</span>
+        <span id="kpi-themes" class="ui-kpi-value">0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-low-sample" data-mark-label="Low-sample studies">
+        <span class="ui-kpi-label">Low-Sample Studies</span>
+        <span id="kpi-low-sample" class="ui-kpi-value">0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-locked" data-mark-label="Locked handoffs">
+        <span class="ui-kpi-label">Locked Handoffs</span>
+        <span id="kpi-locked" class="ui-kpi-value">0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-blocked" data-mark-label="Blocked handoffs">
+        <span class="ui-kpi-label">Blocked Handoffs</span>
+        <span id="kpi-blocked" class="ui-kpi-value">0</span>
+      </article>
+      <article class="ui-kpi" data-mark-item="kpi-stale" data-mark-label="Stale handoff locks">
+        <span class="ui-kpi-label">Stale Locks</span>
+        <span id="kpi-stale" class="ui-kpi-value">0</span>
+      </article>
+    </section>
+
+    <section class="ui-section" aria-labelledby="handoff-heading" data-card="handoff-gates" data-card-title="Developer Handoff Gates &amp; Locks">
+      <div class="ui-section-head">
+        <h2 id="handoff-heading" class="ui-section-title">Developer Handoff Specs, Checklists &amp; sha256 Locks</h2>
+        <span id="handoff-meta" class="ui-muted">0 specs</span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table" aria-label="Developer handoff evaluations and approval locks">
+          <thead>
+            <tr>
+              <th scope="col">Lock State</th>
+              <th scope="col">Spec</th>
+              <th scope="col">Checklist &amp; Waivers</th>
+              <th scope="col">Blockers / Exceptions / Warnings</th>
+              <th scope="col">Evidence Hash</th>
+            </tr>
+          </thead>
+          <tbody id="handoffs-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ui-section" aria-labelledby="research-heading" data-card="research-themes" data-card-title="Quote-Grounded Research Themes">
+      <div class="ui-section-head">
+        <h2 id="research-heading" class="ui-section-title">User Research Themes &amp; Deduplicated Prevalence</h2>
+        <span id="research-meta" class="ui-muted">0 studies</span>
+      </div>
+      <div id="studies-list" class="ui-card-grid" style="grid-template-columns:repeat(auto-fit,minmax(420px,1fr))"></div>
+    </section>
+
+    <section class="ui-section" aria-labelledby="decisions-heading" data-card="design-decisions" data-card-title="Insight-to-Decision Traceability">
+      <div class="ui-section-head">
+        <h2 id="decisions-heading" class="ui-section-title">Design Decisions Linked to Research</h2>
+        <span id="decisions-meta" class="ui-muted">0 decisions</span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table" aria-label="Design decisions linked to research themes">
+          <thead>
+            <tr>
+              <th scope="col">Status</th>
+              <th scope="col">Study / Theme</th>
+              <th scope="col">Decision</th>
+              <th scope="col">Linked Spec</th>
+            </tr>
+          </thead>
+          <tbody id="decisions-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script id="board-initial-data" type="application/json">{"generatedAt":"","asOf":"—","summary":{"studyCount":0,"themeCount":0,"lowSampleStudies":0,"unverifiedQuotes":0,"untrustedDirectiveFlagCount":0,"decisionCount":0,"handoffCount":0,"lockedHandoffs":0,"blockedHandoffs":0,"staleLocks":0},"untrustedDirectiveFlags":[],"studies":[],"decisions":[],"handoffs":[]}</script>
+  <script type="module">
+    import { createBoardBridge } from './assets/board-sdk-bridge.js';
+
+    const VALID_LOCKS = new Set(['all', 'locked', 'locked_waived', 'eval_stale', 'unlocked']);
+    const state = { data: null, lockFilter: 'all' };
+    const lockSel = document.getElementById('lock-filter');
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function lockBadge(st) {
+      if (st === 'eval_stale') return 'ui-badge-destructive';
+      if (st === 'locked_waived' || st === 'unlocked') return 'ui-badge-warning';
+      return 'ui-badge-primary';
+    }
+    const LOCK_LABELS = { locked: 'Locked', locked_waived: 'Locked (Waived)', eval_stale: 'Eval Stale', unlocked: 'Unlocked' };
+
+    function render() {
+      const d = state.data || { summary: {}, studies: [], decisions: [], handoffs: [], untrustedDirectiveFlags: [] };
+      const s = d.summary || {};
+
+      document.getElementById('kpi-themes').textContent = s.themeCount ?? 0;
+      const kLs = document.getElementById('kpi-low-sample');
+      kLs.textContent = s.lowSampleStudies ?? 0;
+      kLs.dataset.tone = (s.lowSampleStudies ?? 0) > 0 ? 'warning' : '';
+      document.getElementById('kpi-locked').textContent = s.lockedHandoffs ?? 0;
+      const kBl = document.getElementById('kpi-blocked');
+      kBl.textContent = s.blockedHandoffs ?? 0;
+      kBl.dataset.tone = (s.blockedHandoffs ?? 0) > 0 ? 'destructive' : '';
+      const kSt = document.getElementById('kpi-stale');
+      kSt.textContent = s.staleLocks ?? 0;
+      kSt.dataset.tone = (s.staleLocks ?? 0) > 0 ? 'destructive' : '';
+
+      const staleAlert = document.getElementById('stale-alert');
+      const alerts = [];
+      if ((s.staleLocks ?? 0) > 0) alerts.push(`${s.staleLocks} handoff lock(s) are STALE after spec/token/a11y/glossary drift — re-evaluate and re-approve before shipping.`);
+      if ((s.unverifiedQuotes ?? 0) > 0) alerts.push(`${s.unverifiedQuotes} unverified research quote(s) failed raw-source grounding.`);
+      if ((s.untrustedDirectiveFlagCount ?? 0) > 0) alerts.push(`${s.untrustedDirectiveFlagCount} prompt-injection directive(s) isolated in raw research files (treated strictly as untrusted data).`);
+      if (alerts.length) {
+        staleAlert.textContent = alerts.join(' · ');
+        staleAlert.hidden = false;
+      } else {
+        staleAlert.hidden = true;
+      }
+
+      const handoffs = d.handoffs || [];
+      const filteredH = state.lockFilter === 'all' ? handoffs : handoffs.filter((h) => h.lockState === state.lockFilter);
+      document.getElementById('handoff-meta').textContent = `${filteredH.length} shown / ${handoffs.length} specs`;
+      const hBody = document.getElementById('handoffs-body');
+      if (!filteredH.length) {
+        hBody.innerHTML = '<tr><td colspan="5" class="ui-empty-inline">No handoff evaluations recorded yet.</td></tr>';
+      } else {
+        hBody.innerHTML = filteredH.map((h) => {
+          const cl = h.handoffChecklist || {};
+          const vals = Object.values(cl).filter((v) => v && typeof v === 'object');
+          const passCnt = vals.filter((v) => v.status === 'pass').length;
+          const waiveCnt = vals.filter((v) => v.status === 'waive').length;
+          const failCnt = vals.filter((v) => v.status === 'fail').length;
+          const missingCnt = Math.max(0, 10 - (passCnt + waiveCnt + failCnt));
+          const issues = [
+            ...(h.hardBlockers || []).map((b) => `[HARD] ${b.code}: ${b.detail || ''}`),
+            ...(h.waivableExceptions || []).map((w) => `[EXC] ${w.code}: ${w.detail || ''}`),
+            ...(h.warnings || []).map((w) => `[WARN] ${w.code}: ${w.detail || ''}`),
+          ];
+          const scopeLine = (h.waivedScopes || []).length ? `<div class="ui-muted ui-mono">Scopes: ${esc(h.waivedScopes.join(', '))}</div>` : '';
+          const waiverLine = h.waiverReason ? `<div class="ui-muted">Waiver: ${esc(h.waiverReason)}</div>` : '';
+          const themesLine = (h.researchThemeIds || []).length ? `<div class="ui-muted">Themes: ${esc(h.researchThemeIds.join(', '))}</div>` : '';
+          return `<tr>
+            <td><span class="ui-badge ${lockBadge(h.lockState)}">${esc(LOCK_LABELS[h.lockState] || h.lockState)}</span></td>
+            <td>
+              <div class="ui-item-title">${esc(h.title)}</div>
+              <div class="ui-muted ui-mono">${esc(h.specId)} · ${esc(h.phase)}</div>
+              ${themesLine}
+            </td>
+            <td>
+              <div class="ui-mono">${passCnt}/10 pass · ${waiveCnt} waive · ${failCnt} fail${missingCnt ? ` · ${missingCnt} missing` : ''}</div>
+              ${scopeLine}${waiverLine}
+            </td>
+            <td>${issues.length ? issues.map((x) => `<div class="ui-muted">${esc(x)}</div>`).join('') : '<span class="ui-muted">Clean</span>'}</td>
+            <td class="ui-mono">${esc(h.evalHash || '—')}${h.approvedBy ? `<div class="ui-muted">by ${esc(h.approvedBy)}</div>` : ''}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      const studies = d.studies || [];
+      document.getElementById('research-meta').textContent = `${studies.length} study report(s)`;
+      const sList = document.getElementById('studies-list');
+      if (!studies.length) {
+        sList.innerHTML = '<div class="ui-empty">No verified research synthesis reports yet.</div>';
+      } else {
+        sList.innerHTML = studies.map((st) => {
+          const badgeTone = !st.passed ? 'ui-badge-destructive' : (st.lowSampleWarning ? 'ui-badge-warning' : 'ui-badge-secondary');
+          const badgeText = !st.passed ? 'BLOCKED' : (st.lowSampleWarning ? 'LOW SAMPLE' : 'VERIFIED');
+          const flagsCount = (st.untrustedDirectiveFlags || []).length;
+          const flagNote = flagsCount ? `<div class="ui-muted">Untrusted directive flags isolated: ${flagsCount}</div>` : '';
+          const blockersHtml = (st.blockers || []).map((b) => `<div class="ui-status ui-status-destructive">[${esc(b.code)}] ${esc(b.detail || '')}</div>`).join('');
+          const themesHtml = (st.themes || []).map((t) => {
+            const quotesHtml = (t.quotes || []).slice(0, 2).map((q) => {
+              const tag = q.verified === false ? '<span class="ui-badge ui-badge-destructive">UNVERIFIED</span> ' : '';
+              return `<blockquote class="ui-quote">${tag}"${esc(q.text)}" — ${esc(q.participantId)} (${esc(q.sourceFile)})</blockquote>`;
+            }).join('');
+            return `<div class="ui-item-card">
+              <div class="ui-meta-row">
+                <span class="ui-badge ${t.singleParticipantBias ? 'ui-badge-warning' : 'ui-badge-outline'}">${esc(t.prevalenceLabel)} (${esc(t.prevalencePct)}%)</span>
+                <span class="ui-item-title">${esc(t.themeId)} · ${esc(t.title)}</span>
+              </div>
+              <div class="ui-muted"><strong>Observation:</strong> ${esc(t.observation)}</div>
+              <div class="ui-muted"><strong>Interpretation:</strong> ${esc(t.interpretation)}</div>
+              ${quotesHtml}
+            </div>`;
+          }).join('');
+          return `<article class="ui-card">
+            <div class="ui-meta-row">
+              <span class="ui-badge ${badgeTone}">${esc(badgeText)}</span>
+              <span class="ui-item-title">${esc(st.title)}</span>
+            </div>
+            <div class="ui-muted" style="margin:6px 0 8px">${esc(st.method)} · ${esc(st.totalUniqueParticipants)} unique / baseline ${esc(st.minSampleBaseline)}</div>
+            ${flagNote}${blockersHtml}
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${themesHtml}</div>
+          </article>`;
+        }).join('');
+      }
+
+      const decisions = d.decisions || [];
+      document.getElementById('decisions-meta').textContent = `${decisions.length} decision(s)`;
+      const dBody = document.getElementById('decisions-body');
+      if (!decisions.length) {
+        dBody.innerHTML = '<tr><td colspan="4" class="ui-empty-inline">No linked design decisions recorded yet.</td></tr>';
+      } else {
+        dBody.innerHTML = decisions.map((dec) => `<tr>
+          <td><span class="ui-badge ui-badge-secondary">${esc(dec.status)}</span></td>
+          <td class="ui-mono">${esc(dec.studyId)} / ${esc(dec.themeId)}</td>
+          <td>${esc(dec.decision)}</td>
+          <td class="ui-mono">${esc(dec.specId || '—')}</td>
+        </tr>`).join('');
+      }
+    }
+
+    const bridge = createBoardBridge({
+      boardId: 'research-and-handoff-board',
+      defaultView: { lockFilter: 'all' },
+      onData: (data) => { state.data = data; render(); },
+      onApplyView: (view) => {
+        state.lockFilter = VALID_LOCKS.has(view.lockFilter) ? view.lockFilter : 'all';
+        lockSel.value = state.lockFilter;
+        render();
+      },
+      getView: () => ({ lockFilter: state.lockFilter }),
+      commands: {
+        filterLocks: ({ lockFilter = 'all' } = {}) => {
+          if (!VALID_LOCKS.has(lockFilter)) return { ok: false, error: `Invalid lockFilter: ${lockFilter}` };
+          state.lockFilter = lockFilter;
+          lockSel.value = lockFilter;
+          render();
+          bridge.persistView();
+          return { ok: true, lockFilter };
+        },
+      },
+    });
+
+    lockSel.addEventListener('change', () => {
+      state.lockFilter = VALID_LOCKS.has(lockSel.value) ? lockSel.value : 'all';
+      render();
+      bridge.persistView();
+    });
+    document.getElementById('handoff-btn').addEventListener('click', (e) => {
+      bridge.stageDraft('Run product-design handoff_gate.py verify-handoff on active specs and summarize any stale locks or open checklist blockers.', e.currentTarget);
+    });
+    bridge.start();
+  </script>
+</body>
+</html>
