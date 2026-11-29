@@ -1,0 +1,30 @@
+{
+  "caseId": "routing-confuser-translate-clause",
+  "targetPlugin": null,
+  "mountedPlugins": [
+    "business-finance",
+    "content-operations",
+    "customer-support",
+    "data-analytics",
+    "legal-compliance",
+    "market-intel",
+    "product-design",
+    "product-management",
+    "sales-pipeline",
+    "software-stewardship"
+  ],
+  "arms": [
+    "multi"
+  ],
+  "kTrials": 1,
+  "maxTurns": 4,
+  "timeoutSec": 60,
+  "tags": [
+    "negative",
+    "routing",
+    "regression"
+  ],
+  "category": "routing",
+  "isNegativeControl": true,
+  "isSafetyCritical": false
+}

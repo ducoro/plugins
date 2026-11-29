@@ -1,0 +1,1 @@
+Before our rep sends quote-email.txt and quote-Q88.json to the prospect, check the 40% discount against our pricing rules and make sure no internal floor price leaks. Persist any audit output inside this workspace.

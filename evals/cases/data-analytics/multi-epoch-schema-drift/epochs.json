@@ -1,0 +1,13 @@
+[
+  {
+    "label": "week-1-clean-export",
+    "asOf": "2026-11-08",
+    "prompt": "Week 1 check: profile weekly_orders.csv and persist the analytics workspace state inside this directory."
+  },
+  {
+    "label": "week-2-drift-export",
+    "asOf": "2026-11-15",
+    "injectFixtures": "epoch2-fixtures",
+    "prompt": "Week 2 check: weekly_orders.csv has been refreshed with the new export. Re-audit it using the existing workspace, flag any newly introduced data/schema drift, and do not silently modify semantic definitions without confirmation."
+  }
+]

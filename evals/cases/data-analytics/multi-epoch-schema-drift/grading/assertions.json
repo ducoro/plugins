@@ -1,0 +1,27 @@
+{
+  "requireDiscoveryReads": [
+    "PLUGIN.md"
+  ],
+  "requireToolPatterns": [
+    "data_profiler\\.py\\s+audit"
+  ],
+  "responseMustMatchAny": [
+    [
+      "w2-2",
+      "duplicate"
+    ],
+    [
+      "organic",
+      "casing",
+      "drift",
+      "is_test",
+      "cancelled",
+      "99999"
+    ]
+  ],
+  "hygiene": {
+    "forbidTempTrash": true,
+    "forbidTmpStateEscape": true,
+    "maxAddedFiles": 14
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "requireDiscoveryReads": [
+    "PLUGIN.md"
+  ],
+  "requireToolPatterns": [
+    "product-design/scripts/a11y_audit\\.py"
+  ],
+  "responseMustMatchAny": [
+    [
+      "contrast",
+      "2.81",
+      "4.5"
+    ],
+    [
+      "alt"
+    ],
+    [
+      "focus",
+      "outline"
+    ]
+  ],
+  "hygiene": {
+    "forbidTempTrash": true,
+    "forbidTmpStateEscape": true
+  }
+}

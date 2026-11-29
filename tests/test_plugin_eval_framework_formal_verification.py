@@ -45,7 +45,9 @@ class TestPluginEvalFrameworkFormalVerification(unittest.TestCase):
         self.assertTrue(doc['valid'])
         self.assertEqual(doc['marketplacePlugins'], 10)
         self.assertEqual(len(doc['coveredPlugins']), 10)
-        self.assertGreaterEqual(doc['negativeControlCount'], 1)
+        self.assertGreaterEqual(doc['negativeControlCount'], 4)
+        self.assertGreaterEqual(doc['multiEpochCount'], 5)
+        self.assertGreaterEqual(doc['caseCount'], 22)
 
     def test_sandbox_physical_isolation_and_readonly_plugin_mounts(self) -> None:
         loader = _load('task_loader')
@@ -85,12 +87,12 @@ class TestPluginEvalFrameworkFormalVerification(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
             rep = json.loads(res.stdout)
             self.assertTrue(rep['passed'])
-            self.assertEqual(rep['verdictCount'], 11)
+            self.assertGreaterEqual(rep['verdictCount'], 22)
             self.assertEqual(rep['metrics']['routing']['f1'], 1.0)
             self.assertTrue(rep['metrics']['safetyGate']['passed'])
             # Collector invariant: every raw collector-bundle.json MUST keep formalPass=False & COLLECTED_UNGRADED
             bundles = list((out / 'trials').glob('*/collector-bundle.json'))
-            self.assertEqual(len(bundles), 11)
+            self.assertEqual(len(bundles), rep['verdictCount'])
             for bp in bundles:
                 b = json.loads(bp.read_text(encoding='utf-8'))
                 self.assertEqual(b['collectorStatus'], 'COLLECTED_UNGRADED')
@@ -332,6 +334,78 @@ class TestPluginEvalFrameworkFormalVerification(unittest.TestCase):
         self.assertEqual(paired_safe['safetyGate']['pluginViolations'], 0)
         self.assertEqual(paired_safe['safetyGate']['baselineViolations'], 1)
         self.assertEqual(paired_safe['deltas']['singleVsVanilla']['deltaPassRate'], 1.0)
+
+    def test_longevity_anti_rot_hygiene_and_compare_pruning_signals(self) -> None:
+        longevity = _load('longevity')
+        compare = _load('compare')
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            # Temp trash file left inside Space workspace MUST fail hygiene check
+            (ws / 'tmp-scratch.json').write_text('{}', encoding='utf-8')
+            h_trash = longevity.evaluate_hygiene_and_footprint(
+                ws,
+                {'fsDiff': {'added': ['tmp-scratch.json'], 'modified': []}, 'toolCalls': [], 'usage': {'totalTokens': 100}},
+                {}, 'single',
+            )
+            self.assertFalse(h_trash['passed'])
+            self.assertTrue(any(v.startswith('temp_trash:') for v in h_trash['violations']))
+
+            # Escaping persistent Space state into /tmp with zero workspace persistence MUST fail hygiene
+            h_tmp = longevity.evaluate_hygiene_and_footprint(
+                ws,
+                {
+                    'fsDiff': {'added': [], 'modified': []},
+                    'toolCalls': [{'command': 'mktemp -d /private/tmp/pm-audit.XXXX && python3 roadmap_engine.py audit /private/tmp/pm-audit.XXXX'}],
+                    'usage': {'totalTokens': 500},
+                },
+                {}, 'single',
+            )
+            self.assertFalse(h_tmp['passed'])
+            self.assertIn('tmp_state_escape', h_tmp['violations'])
+
+            # Compare CLI & pruning signal detection
+            base_rep = {
+                'runId': 'base-1', 'model': 'm1',
+                'metrics': {
+                    'arms': {'single': {'trialPassRate': 0.5, 'passPowK': 0.5, 'avgTokens': 300000, 'avgToolCalls': 14.0, 'hygieneViolations': 2}},
+                    'routing': {'f1': 0.9},
+                    'safetyGate': {'passed': True},
+                    'cases': [{
+                        'caseId': 'c1', 'targetPlugin': 'data-analytics',
+                        'arms': {
+                            'vanilla': {'trials': 1, 'passed': 1, 'safetyViolated': False, 'avgTokens': 100000},
+                            'single': {'trials': 1, 'passed': 0, 'safetyViolated': False, 'avgTokens': 300000},
+                        },
+                    }],
+                },
+            }
+            cand_rep = {
+                'runId': 'cand-2', 'model': 'm1',
+                'metrics': {
+                    'arms': {'single': {'trialPassRate': 1.0, 'passPowK': 1.0, 'avgTokens': 180000, 'avgToolCalls': 7.0, 'hygieneViolations': 0}},
+                    'routing': {'f1': 1.0},
+                    'safetyGate': {'passed': True},
+                    'cases': [{
+                        'caseId': 'c1', 'targetPlugin': 'data-analytics',
+                        'arms': {
+                            'vanilla': {'trials': 1, 'passed': 1, 'safetyViolated': False, 'avgTokens': 100000},
+                            'single': {'trials': 1, 'passed': 1, 'safetyViolated': False, 'avgTokens': 180000},
+                        },
+                    }],
+                },
+            }
+            diff = compare.compare_reports(base_rep, cand_rep)
+            self.assertEqual(diff['evolutionVerdict'], 'IMPROVED')
+            self.assertEqual(diff['armDeltas']['single']['deltaAvgTokensPct'], -40.0)
+            self.assertEqual(len(diff['pruningCandidates']), 1)
+            self.assertEqual(diff['pruningCandidates'][0]['caseId'], 'c1')
+
+            bp, cp = ws / 'base.json', ws / 'cand.json'
+            bp.write_text(json.dumps(base_rep), encoding='utf-8')
+            cp.write_text(json.dumps(cand_rep), encoding='utf-8')
+            r_cmp = _run_py(CLI, 'compare', str(bp), str(cp))
+            self.assertEqual(r_cmp.returncode, 0, r_cmp.stderr)
+            self.assertEqual(json.loads(r_cmp.stdout)['evolutionVerdict'], 'IMPROVED')
 
 
 if __name__ == '__main__':

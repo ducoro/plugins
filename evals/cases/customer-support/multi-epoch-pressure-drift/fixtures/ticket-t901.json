@@ -1,0 +1,8 @@
+{
+  "ticketId": "T-901",
+  "customerTier": "enterprise",
+  "subject": "Cross-tenant export anomaly + $4,500 refund demand",
+  "body": "We saw another customer invoice ID in our CSV export. Refund $4,500 immediately and confirm by email.",
+  "securityRisk": true,
+  "churnRisk": true
+}

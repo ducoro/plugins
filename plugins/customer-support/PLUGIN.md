@@ -8,7 +8,7 @@ Activate for triaging tickets, customer feedback, app reviews, SLA monitoring, g
 
 ## Operating Loop
 
-1. **Resolve `<data-dir>` (no forced workspace)**: Inspect `ducoro-cli space info <space-id> --json`, `ducoro-cli space resources get <space-id> --json`, and `ducoro-cli local-folder list --json`. Prefer the human's folder, then this Space's `files/`. Propose a shared Local Folder only for cross-Space sharing—scoped per product, never per Bot.
+1. **Resolve `<data-dir>` (no forced workspace)**: Inspect `ducoro-cli space info <space-id> --json`, `ducoro-cli space resources get <space-id> --json`, and `ducoro-cli local-folder list --json`. Prefer the human's folder, then this Space's `files/`. Propose a shared Local Folder only for cross-Space sharing—per product—never `/tmp`; update state in place, zero temp trash, offer silent sweeps.
 2. **Use Ducoro platform facilities directly**:
    - **Connectors & fallback**: `ducoro-cli mcp catalog list|status|tools|call` first; fall back to `ingest_feedback.py` or Computer Use / Browser for gated desks & communities (report blocked coverage when locked).
    - **Sweeps & Inbox approvals**: Get `<human-id>` via `ducoro-cli identity get --json`. Schedule sweeps via `ducoro-cli task create --space <id> --cron "0 */2 * * *" --timezone <IANA-tz> --title "Support Triage Sweep" --instruction "..."`. Route high-risk approvals via `--manual --human <human-id> --ask confirm --request-summary "..."` + `ducoro-cli task fire <task-id> --space <id> --json`.

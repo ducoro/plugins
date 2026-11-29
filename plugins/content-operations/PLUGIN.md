@@ -8,7 +8,7 @@ Activate for researching, drafting, visuals/videos, scheduling, publishing, comm
 
 ## Operating Loop
 
-1. **Resolve data dir**: Run `ducoro-cli space info <id> --json` (`<space-work-root>`, `files/`), `ducoro-cli space resources get <id> --json`, and `ducoro-cli local-folder list --json`. Prefer the human's folder or Space `files/` (Single-Space); propose a global Local Folder only for Multi-Space relay—scoped to the initiative, never per Bot.
+1. **Resolve data dir**: Run `ducoro-cli space info <id> --json` (`<space-work-root>`, `files/`), `ducoro-cli space resources get <id> --json`, and `ducoro-cli local-folder list --json`. Prefer the human's folder or Space `files/` (Single-Space); propose a global Local Folder only for Multi-Space relay—per initiative—never `/tmp`; keep workspace bounded, zero temp trash.
 2. **Ducoro shortcuts**:
    - **Channels**: `ducoro-cli mcp catalog list|status|tools|call <slug> <tool> --args-file <path|-> --json` (1. Connectors -> 2. Optional OpenAPI `client.py` -> 3. Universal Fallback: Browser / Computer Use across all social tasks).
    - **Schedule & sign-off**: `ducoro-cli identity get --json` (`<human-id>`); `ducoro-cli task create --space <id> --at <iso>|--daily <HH:MM>|--cron "<expr>" --timezone <tz> --title "..." --instruction "..."` (Plan); immediate sign-off via `--manual --human <human-id> --ask confirm --request-summary "..."` + `ducoro-cli task fire <task-id> --space <id> --json`; halt stale tasks via `ducoro-cli task list|disable|rm`.

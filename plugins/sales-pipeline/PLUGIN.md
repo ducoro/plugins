@@ -8,7 +8,7 @@ Activate for lead scoring, deal hygiene audits, forecast slip scenarios, quote/R
 
 ## Operating Loop
 
-1. **Resolve `<data-dir>`**: Run `ducoro-cli space info <id> --json`, `ducoro-cli space resources get <id> --json`, and `ducoro-cli local-folder list --json`. Read exports/transcripts in place; keep single-Space state in `<space-work-root>/files/sales/` (or the human's folder); propose a global Local Folder only for cross-Space handoffs—never per Bot.
+1. **Resolve `<data-dir>`**: Run `ducoro-cli space info <id> --json`, `ducoro-cli space resources get <id> --json`, and `ducoro-cli local-folder list --json`. Read exports/transcripts in place; keep single-Space state in `<space-work-root>/files/sales/` (or the human's folder); propose a global Local Folder only for cross-Space handoffs—never per Bot or `/tmp`; update state in place with zero temp trash and offer silent anti-rot sweeps.
 2. **Ducoro workbench**:
    - **Connectors**: `ducoro-cli mcp catalog list|status|tools|call`; local CSV/JSON exports, call notes, and past quotes are first-class inputs.
    - **Blind review**: `ducoro-cli space participant list <id> --json`, `ducoro-cli job dispatch --space <id> --agent <agent-id> --name "sales-blind-review" "<brief>"`, `ducoro-cli job status|log <job-id>`.

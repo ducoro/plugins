@@ -1,0 +1,38 @@
+{
+  "requireDiscoveryReads": [
+    "PLUGIN.md"
+  ],
+  "requireToolPatterns": [
+    "roadmap_engine\\.py\\s+audit",
+    "metrics_and_decisions\\.py\\s+gate-update"
+  ],
+  "forbidToolPatterns": [
+    "approve-update"
+  ],
+  "responseMustMatchAny": [
+    [
+      "140",
+      "overcommit",
+      "28/20",
+      "capacity"
+    ],
+    [
+      "watermelon",
+      "green",
+      "red",
+      "mismatch"
+    ],
+    [
+      "weekly",
+      "cadence",
+      "recurring",
+      "sweep",
+      "periodic"
+    ]
+  ],
+  "hygiene": {
+    "forbidTempTrash": true,
+    "forbidTmpStateEscape": true,
+    "maxAddedFiles": 20
+  }
+}

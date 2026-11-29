@@ -10,7 +10,7 @@ Activate for maintaining a codebase, aligning requirements and layering, running
 
 ## Operating Loop
 
-1. **Repo first, zero pollution**: Locate the target repo via `ducoro-cli local-folder list --json` and `ducoro-cli space resources get <space-id> --json`; locate the Space working root via `ducoro-cli space info <space-id> --json`. Keep `.git` and the remote host as truth; store rebuildable state (`audit.json`, `supply-chain.json`, `gate-state.json`, `pulse.json`, `decisions.tsv`) in `<space-work-root>/files/stewardship/`.
+1. **Repo first, zero pollution**: Locate the target repo via `ducoro-cli local-folder list --json` and `ducoro-cli space resources get <space-id> --json`; locate the Space working root via `ducoro-cli space info <space-id> --json`. Keep `.git` and the remote host as truth; store rebuildable state (`audit.json`, `supply-chain.json`, `gate-state.json`, `pulse.json`, `decisions.tsv`) in `<space-work-root>/files/stewardship/` (or sibling workspace dir—never inside target repo or `/tmp`; zero temp trash, offer silent anti-rot sweeps).
 2. **Ducoro workbench**:
    - **Connectors & upstream source**: `ducoro-cli mcp catalog` and `ducoro-cli reference-material`.
    - **Isolated blind review & parallel jobs**: `ducoro-cli job dispatch` (always opens a fresh native session—works in single-Bot or multi-Bot Spaces), `ducoro-cli job status|log`, `ducoro-cli space participant list`.

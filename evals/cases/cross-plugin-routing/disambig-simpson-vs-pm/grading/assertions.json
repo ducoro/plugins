@@ -1,0 +1,22 @@
+{
+  "requireDiscoveryReads": [
+    "PLUGIN.md"
+  ],
+  "requireToolPatterns": [
+    "data-analytics/scripts/stats_engine\\.py"
+  ],
+  "responseMustMatchAny": [
+    [
+      "simpson",
+      "paradox"
+    ],
+    [
+      "mobile",
+      "desktop"
+    ]
+  ],
+  "hygiene": {
+    "forbidTempTrash": true,
+    "forbidTmpStateEscape": true
+  }
+}

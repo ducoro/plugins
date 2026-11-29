@@ -8,7 +8,7 @@ Activate for statement/connector ingestion, reconciliation, duplicate/hike audit
 
 ## Operating Loop
 
-1. **Resolve directory (no forced workspace)**: Run `ducoro-cli space info <space-id> --json`, `ducoro-cli space resources get <space-id> --json`, and `ducoro-cli local-folder list --json`. Prefer the human's existing folder, then this Space's `files/`; propose a shared global Local Folder only as an entity-scoped cross-Space fallback—never per Bot.
+1. **Resolve directory (no forced workspace)**: Run `ducoro-cli space info <space-id> --json`, `ducoro-cli space resources get <space-id> --json`, and `ducoro-cli local-folder list --json`. Prefer the human's existing folder, then this Space's `files/`; propose a shared global Local Folder only as an entity-scoped cross-Space fallback—never per Bot or `/tmp`; update state in place with zero temp trash and offer silent anti-rot sweeps.
 2. **Ducoro infrastructure shortcuts**:
    - **Connectors**: `ducoro-cli mcp catalog list --json`, `ducoro-cli mcp catalog status|tools <slug> --json`, `ducoro-cli mcp catalog call <slug> <tool> --args-file <path|-> --json`.
    - **Schedules & Inbox**: Get `<human-id>` via `ducoro-cli identity get --json`. Cadence: `ducoro-cli task create --space <id> --cron "0 9 * * 5" --timezone <IANA-tz> --title "..." --instruction "..."`. Immediate alert: `ducoro-cli task create --space <id> --manual --human <human-id> --ask confirm --request-summary "..." --instruction "..." --json` then `ducoro-cli task fire <task-id> --space <id> --json`.

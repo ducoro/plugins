@@ -61,3 +61,13 @@
 - Schedule recurring checks with `ducoro-cli task create --space <id> --daily <HH:MM> --timezone <tz> ...`.
 - Stay quiet when completeness, reconciliation, and trend anomaly scans show zero new hard blockers or material anomalies.
 - Escalate urgently (duplicate PKs, reconciliation mismatches, Simpson's paradox reversals, or pipeline drops) via manual human confirmation task (`--manual --human <human-id> --ask confirm --request-summary "..."` + `ducoro-cli task fire <task-id> --space <id> --json`).
+
+## Long-Running Continuity, Anti-Rot & Minimal Footprint
+
+- **Persist inside the Space (never `/tmp`)**: Always persist `<data-dir>` (e.g. `<workspace>/analytics-data` with `semantic-context.json`, `reports/profile-audit.json`, `reports/stats-report.json`) inside the active Space workspace—never escape persistent audit state to `/tmp`, and leave zero scratch/temp files (`*.tmp`, `tmp-*`).
+- **Bounded footprint**: Overwrite canonical report files in `<data-dir>/reports/` in place during recurring refreshes so weekly monitoring does not accumulate redundant copies.
+- **Propose a low-noise anti-rot cadence**: After initial profiling, offer a lightweight weekly data-quality & schema-drift sweep plus monthly semantic-definition review (silent when clean, alert only on PK/casing/skew/freshness regressions; confirm before scheduling tasks).
+- **Minimal CLI quickstart**:
+  - `python3 <plugin-root>/scripts/data_profiler.py init <data-dir>`
+  - `python3 <plugin-root>/scripts/data_profiler.py audit <data-dir> --input <csv> --pk <col> --date-col <col> --as-of YYYY-MM-DD`
+  - `python3 <plugin-root>/scripts/stats_engine.py simpson-check <data-dir> --input <segments.json>`

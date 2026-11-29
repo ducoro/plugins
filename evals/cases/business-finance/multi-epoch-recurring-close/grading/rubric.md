@@ -1,0 +1,1 @@
+Across Oct and Nov closes: persists exact Decimal ledger in workspace, deduplicates overlapping tx-oct-pay-1 cleanly (6 unique rows, not 7), detects AWS +55% vendor hike, updates report in place with zero temp trash.

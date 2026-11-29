@@ -105,3 +105,14 @@ python3 <plugin-root>/scripts/build_boards.py <data-dir> --boards-dir <boards-ro
 ## 6. Plugin Defect Feedback
 
 Only report defects in this plugin itself via `ducoro-cli feedback send "[plugin:product-management@<version>] <redacted summary>" --json` (read `<version>` from `plugin.json`) **after** explicit human confirmation. Strip all proprietary roadmap items, revenue/metric numbers, customer names, and local paths first.
+
+## Long-Running Continuity, Anti-Rot & Minimal Footprint
+
+- **Persist inside the Space (never `/tmp`)**: Always initialize and maintain `<data-dir>` (e.g. `<workspace>/pm-data`) inside the active Space workspace so roadmaps, scorecards, ADRs, and approval locks survive across weekly cycles—never write persistent state to `/tmp` and leave zero stray temporary files.
+- **Bounded footprint & anti-rot**: Overwrite canonical reports (`roadmap-audit.json`, `metrics-scorecard.json`) in place; actively detect unowned zombie items, stale goals, dependency cycles, and status inflation across cycles.
+- **Propose a low-noise anti-rot cadence**: After establishing a baseline, suggest a lightweight weekly silent roadmap/metric sweep and monthly stale-item pruning review (interrupt only on capacity/blocker/metric drift; confirm before scheduling tasks).
+- **Minimal CLI quickstart**:
+  - `python3 <plugin-root>/scripts/roadmap_engine.py init <data-dir>`
+  - `python3 <plugin-root>/scripts/roadmap_engine.py audit <data-dir> --roadmap <sprint-plan.json>`
+  - `python3 <plugin-root>/scripts/metrics_and_decisions.py scorecard <data-dir> --metrics <metrics.json>`
+  - `python3 <plugin-root>/scripts/metrics_and_decisions.py gate-update <data-dir> --update <update.json> --roadmap-audit <roadmap-audit.json> --scorecard <scorecard.json>`

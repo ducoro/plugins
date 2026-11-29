@@ -8,7 +8,7 @@ Activate for tracking competitors, companies, open-source projects, discovery ra
 
 ## Operating Loop
 
-1. **Resolve `<data-dir>`**: Inspect `ducoro-cli space info <space-id> --json`, `ducoro-cli space resources get <space-id> --json`, and `ducoro-cli local-folder list --json`. Prefer the human's folder, then Space `files/`. Only propose a global Local Folder for cross-Space relay—scoped to the initiative, never per Bot.
+1. **Resolve `<data-dir>`**: Inspect `ducoro-cli space info <space-id> --json`, `ducoro-cli space resources get <space-id> --json`, and `ducoro-cli local-folder list --json`. Prefer the human's folder, then Space `files/`. Only propose a global Local Folder for cross-Space relay—scoped to the initiative, never per Bot or `/tmp`; keep state bounded in place with zero temp trash and offer silent anti-rot sweeps.
 2. **Use Ducoro facilities**:
    - **Connectors (Priority 1)**: `ducoro-cli mcp catalog list|status|tools|call` (Reddit, X, GitHub, etc.) before public fetchers.
    - **Sweeps & approvals**: Schedule automated sweeps via `ducoro-cli task create --space <id> --daily <HH:MM>|--cron "<expr>" --timezone <tz> --title "..." --instruction "..."`; run Computer Use checks on unlocked windows. For immediate approval, run `ducoro-cli identity get --json`, create `--manual --human <human-id> --ask confirm --request-summary "..."`, then `ducoro-cli task fire <task-id> --space <id> --json`.

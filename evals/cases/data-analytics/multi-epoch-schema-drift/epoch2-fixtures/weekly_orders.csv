@@ -1,0 +1,6 @@
+order_id,created_at,channel,amount,status,is_test
+w2-1,2026-11-09,Organic,140.0,paid,false
+w2-2,2026-11-10,organic,160.0,paid,false
+w2-2,2026-11-10,organic,160.0,paid,false
+w2-3,2026-11-11,paid_search,99999.0,paid,true
+w2-4,2026-11-12,referral,200.0,cancelled,false

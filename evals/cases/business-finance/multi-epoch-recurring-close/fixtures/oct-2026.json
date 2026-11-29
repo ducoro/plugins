@@ -1,0 +1,29 @@
+[
+  {
+    "id": "tx-oct-rev-1",
+    "date": "2026-10-05T10:00:00Z",
+    "amount": "12000.00",
+    "currency": "USD",
+    "direction": "inflow",
+    "counterparty": "Stripe Payout",
+    "description": "Oct MRR"
+  },
+  {
+    "id": "tx-oct-aws-1",
+    "date": "2026-10-15T10:00:00Z",
+    "amount": "10000.00",
+    "currency": "USD",
+    "direction": "outflow",
+    "counterparty": "AWS Cloud",
+    "description": "Oct AWS hosting"
+  },
+  {
+    "id": "tx-oct-pay-1",
+    "date": "2026-10-28T10:00:00Z",
+    "amount": "32000.00",
+    "currency": "USD",
+    "direction": "outflow",
+    "counterparty": "Payroll Inc",
+    "description": "Oct salaries"
+  }
+]

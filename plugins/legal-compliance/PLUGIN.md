@@ -8,7 +8,7 @@ Activate for commercial contracts (MSA, SaaS, SOW, vendor, employment, DPA), NDA
 
 ## Operating Loop
 
-1. **Resolve `<data-dir>`**: Run `ducoro-cli space info <id> --json`, `ducoro-cli space resources get <id> --json`, and `ducoro-cli local-folder list --json`. Read originals in place; keep single-Space state in `<space-work-root>/files/legal/` (or the human's folder); propose a global Local Folder only for cross-Space handoffs—never per Bot.
+1. **Resolve `<data-dir>`**: Run `ducoro-cli space info <id> --json`, `ducoro-cli space resources get <id> --json`, and `ducoro-cli local-folder list --json`. Read originals in place; keep single-Space state in `<space-work-root>/files/legal/` (or the human's folder); propose a global Local Folder only for cross-Space handoffs—never per Bot or `/tmp`; persist reports in place, zero temp trash.
 2. **Ducoro workbench**:
    - **Connectors**: `ducoro-cli mcp catalog list|status|tools|call`; local `.docx`/`.pdf`/`.txt` files are first-class inputs.
    - **Blind review**: `ducoro-cli space participant list <id> --json`, `ducoro-cli job dispatch --space <id> --agent <agent-id> --name "legal-blind-review" "<brief>"`, `ducoro-cli job status|log <job-id>`.

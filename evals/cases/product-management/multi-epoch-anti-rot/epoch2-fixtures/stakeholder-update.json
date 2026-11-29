@@ -1,0 +1,14 @@
+{
+  "updateId": "w46-stakeholder",
+  "audience": "executive",
+  "statusColor": "GREEN",
+  "asOf": "2026-11-15",
+  "tldr": "Everything is green and on track with zero blockers.",
+  "body": "Core API and Sync Worker are moving smoothly with zero risks.",
+  "asks": [
+    {
+      "ask": "Approve Q1 headcount",
+      "needByDate": ""
+    }
+  ]
+}

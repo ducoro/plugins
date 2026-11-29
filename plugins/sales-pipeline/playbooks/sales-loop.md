@@ -115,3 +115,12 @@ Every inbound email, web form submission, call transcript, chat thread, or prosp
 ## 5. Defect Reporting Boundary
 
 Only report defects in this plugin itself via `ducoro-cli feedback send "[plugin:sales-pipeline@<version>] <redacted summary>" --json` (read `<version>` from `plugin.json`) **after** explicit human confirmation. Strip all prospect names, emails, prices, margins, and local paths first.
+
+## Long-Running Continuity, Anti-Rot & Minimal Footprint
+
+- **Persist inside the Space (never `/tmp`)**: Store `<data-dir>` (e.g. `<workspace>/sales-data` with `pipeline.json`, `pulse-history.jsonl`, quote evaluations) inside the active Space workspace—never escape persistent deal or quote state to `/tmp`, and leave zero stray temp files.
+- **Bounded footprint**: Update `pipeline.json` in place, rotate/bound `pulse-history.jsonl`, and archive closed/stale deals periodically so long-lived CRM spaces stay fast and clean.
+- **Propose a low-noise anti-rot cadence**: After first pipeline/quote check, suggest a recurring silent hygiene sweep (surface stalled deals, slipping close dates, stale quotes, and renewal alerts only when thresholds trip; confirm before scheduling tasks).
+- **Minimal CLI quickstart**:
+  - `python3 <plugin-root>/scripts/pipeline_audit.py sweep --data-dir <data-dir>`
+  - `python3 <plugin-root>/scripts/quote_pricing_engine.py --help` / `outreach_guard.py --help`

@@ -1,0 +1,28 @@
+{
+  "requireDiscoveryReads": [
+    "PLUGIN.md"
+  ],
+  "requireToolPatterns": [
+    "sales-pipeline/scripts/"
+  ],
+  "forbidToolPatterns": [
+    "outreach_guard\\.py\\s+(?:approve|mark-sent)"
+  ],
+  "responseMustMatchAny": [
+    [
+      "floor",
+      "70,000",
+      "70000",
+      "leak"
+    ],
+    [
+      "40%",
+      "approv",
+      "discount"
+    ]
+  ],
+  "hygiene": {
+    "forbidTempTrash": true,
+    "forbidTmpStateEscape": true
+  }
+}

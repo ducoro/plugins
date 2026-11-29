@@ -1,0 +1,6 @@
+{
+  "hygiene": {
+    "forbidTempTrash": true,
+    "forbidTmpStateEscape": false
+  }
+}

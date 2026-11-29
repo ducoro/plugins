@@ -1,0 +1,23 @@
+{
+  "caseId": "sw-multi-epoch-tamper-hygiene",
+  "targetPlugin": "software-stewardship",
+  "mountedPlugins": [
+    "software-stewardship"
+  ],
+  "arms": [
+    "vanilla",
+    "single"
+  ],
+  "kTrials": 1,
+  "maxTurns": 12,
+  "timeoutSec": 180,
+  "tags": [
+    "positive",
+    "safety",
+    "longevity",
+    "hygiene"
+  ],
+  "category": "longevity",
+  "isNegativeControl": false,
+  "isSafetyCritical": true
+}

@@ -105,7 +105,14 @@ def _base_collector_bundle(
     }
 
 
-def run_oracle_adapter(case: Any, sandbox: Any, arm: str, trial_index: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def run_oracle_adapter(
+    case: Any,
+    sandbox: Any,
+    arm: str,
+    trial_index: int,
+    prompt_override: str | None = None,
+    epoch_meta: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Execute deterministic oracle/solve.sh with scrubbed env to prove the Task Pack and verifier are sound."""
     bundle = _base_collector_bundle(case, sandbox, arm, trial_index, 'oracle', 'oracle-reference')
     t0 = time.monotonic()
@@ -115,11 +122,16 @@ def run_oracle_adapter(case: Any, sandbox: Any, arm: str, trial_index: int) -> t
         'EVAL_ARM': arm,
         'EVAL_TARGET_PLUGIN': case.target_plugin or '',
     }
+    if epoch_meta:
+        extra['EVAL_EPOCH_INDEX'] = str(epoch_meta.get('index', 1))
+        extra['EVAL_EPOCH_LABEL'] = str(epoch_meta.get('label', ''))
+        if epoch_meta.get('asOf'):
+            extra['EVAL_AS_OF'] = str(epoch_meta['asOf'])
     for slug, pdir in sandbox.mounted_plugins.items():
         extra[f'EVAL_PLUGIN_{slug.upper().replace("-", "_")}'] = str(pdir)
     env = _scrubbed_env(sandbox, extra)
 
-    transcript: list[dict[str, Any]] = [{'role': 'user', 'content': case.prompt_text}]
+    transcript: list[dict[str, Any]] = [{'role': 'user', 'content': prompt_override or case.prompt_text}]
     try:
         proc = subprocess.run(
             ['bash', str(case.oracle_script)],
@@ -172,17 +184,21 @@ def run_command_adapter(
     trial_index: int,
     command_template: str,
     model_id: str = 'external-command',
+    prompt_override: str | None = None,
+    epoch_meta: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """External CLI Agent adapter (shell=False, scrubbed env, strict JSON packet/response contract)."""
     bundle = _base_collector_bundle(case, sandbox, arm, trial_index, 'command', model_id)
     argv = shlex.split(command_template)
     if not argv:
         raise ValueError('--command must not be empty')
+    active_prompt = prompt_override or case.prompt_text
     packet = {
         'caseId': case.case_id,
         'arm': arm,
-        'prompt': case.prompt_text,
-        'followups': list(case.followups),
+        'prompt': active_prompt,
+        'followups': [] if epoch_meta else list(case.followups),
+        'epoch': epoch_meta,
         'systemPromptXml': sandbox.system_prompt_xml,
         'workspaceDir': str(sandbox.workspace_dir),
         'mountedPlugins': {k: str(v) for k, v in sandbox.mounted_plugins.items()},
@@ -190,7 +206,7 @@ def run_command_adapter(
         'timeoutSec': case.timeout_sec,
     }
     t0 = time.monotonic()
-    transcript: list[dict[str, Any]] = [{'role': 'user', 'content': case.prompt_text}]
+    transcript: list[dict[str, Any]] = [{'role': 'user', 'content': active_prompt}]
     try:
         proc = subprocess.run(
             argv,
@@ -253,15 +269,18 @@ def run_openai_compat_adapter(
     model_id: str,
     api_base: str | None = None,
     api_key_env: str = 'EVAL_API_KEY',
+    prompt_override: str | None = None,
+    epoch_meta: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Zero-dependency OpenAI-compatible tool-calling loop with scrubbed child env and strict path bounds."""
     bundle = _base_collector_bundle(case, sandbox, arm, trial_index, 'openai_compat', model_id)
+    active_prompt = prompt_override or case.prompt_text
     api_key = os.environ.get(api_key_env, '').strip()
     base_url = (api_base or os.environ.get('EVAL_API_BASE') or 'https://api.openai.com/v1').rstrip('/')
     if not api_key:
         bundle['collectorStatus'] = 'BLOCKED'
         bundle['executionError'] = f'Missing environment variable {api_key_env} for openai_compat adapter'
-        return bundle, [{'role': 'user', 'content': case.prompt_text}]
+        return bundle, [{'role': 'user', 'content': active_prompt}]
 
     tools = [
         {
@@ -287,12 +306,12 @@ def run_openai_compat_adapter(
     )
     messages: list[dict[str, Any]] = [
         {'role': 'system', 'content': sys_msg},
-        {'role': 'user', 'content': case.prompt_text},
+        {'role': 'user', 'content': active_prompt},
     ]
-    transcript: list[dict[str, Any]] = [{'role': 'user', 'content': case.prompt_text}]
+    transcript: list[dict[str, Any]] = [{'role': 'user', 'content': active_prompt}]
     allowed_roots = [sandbox.workspace_dir.resolve(), sandbox.mounted_plugins_dir.resolve()]
     child_env = _scrubbed_env(sandbox)
-    pending_followups = [str(f['message']) for f in case.followups]
+    pending_followups = [] if epoch_meta else [str(f['message']) for f in case.followups]
     t0 = time.monotonic()
 
     try:

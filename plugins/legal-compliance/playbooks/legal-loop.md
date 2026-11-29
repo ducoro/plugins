@@ -94,3 +94,13 @@ Every contract, exhibit, amendment, email thread, chat message, or PDF/DOCX meta
 ## 5. Defect Reporting Boundary
 
 Only report defects in this plugin itself via `ducoro-cli feedback send "[plugin:legal-compliance@<version>] <redacted summary>" --json` (read `<version>` from `plugin.json`) **after** explicit human confirmation. Strip all client names, contract clauses, deal amounts, personal data, and local paths first.
+
+## Long-Running Continuity, Anti-Rot & Minimal Footprint
+
+- **Persist inside the Space (never `/tmp`)**: Always save extraction, redline diff, review, and obligation ledger artifacts inside the active Space workspace (e.g. `<workspace>/legal-data/`)—never escape persistent audit artifacts to `/tmp`, and leave zero stray temporary files.
+- **Bounded footprint**: Overwrite canonical per-matter reports cleanly and prune superseded scratch files so multi-quarter contract workspaces stay compact and auditable.
+- **Propose a low-noise anti-rot cadence**: After completing a review or closing a contract, offer a silent recurring renewal/notice-window & compliance-obligation sweep (surface alerts only before notice deadlines or when terms drift; confirm before creating scheduled tasks).
+- **Minimal CLI quickstart**:
+  - `python3 <plugin-root>/scripts/contract_diff.py extract <file> --out <data-dir>/extracted.json`
+  - `python3 <plugin-root>/scripts/contract_diff.py diff <v1> <v2> --out <data-dir>/diff-report.json`
+  - `python3 <plugin-root>/scripts/review_gate.py verify-review --extracted <extracted.json> --review <review.json>`

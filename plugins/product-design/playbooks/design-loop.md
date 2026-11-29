@@ -91,3 +91,12 @@ python3 <plugin-root>/scripts/build_boards.py <data-dir> --boards-dir <boards-ro
 ## 6. Plugin Defect Feedback
 
 Only report defects in this plugin itself via `ducoro-cli feedback send "[plugin:product-design@<version>] <redacted summary>" --json` (read `<version>` from `plugin.json`) **after** explicit human confirmation. Strip all product names, proprietary tokens, user quotes, participant identifiers, and local paths first.
+
+## Long-Running Continuity, Anti-Rot & Minimal Footprint
+
+- **Persist inside the Space (never `/tmp`)**: Persist `<data-dir>` (e.g. `<workspace>/design-data/reports/a11y-audit.json`, token baselines, research ledger) inside the active Space workspace—never escape persistent audit reports to `/tmp`, and clean up temporary contrast/test scratch files.
+- **Bounded footprint**: Update canonical audit reports in place rather than stacking dated duplicates across sprints.
+- **Propose a low-noise anti-rot cadence**: After a baseline audit or handoff, propose a lightweight recurring design-system & accessibility regression sweep (silent when zero P0 blockers, alert on token drift or WCAG regressions; confirm before scheduling tasks).
+- **Minimal CLI quickstart**:
+  - `python3 <plugin-root>/scripts/token_audit.py init <data-dir>`
+  - `python3 <plugin-root>/scripts/a11y_audit.py audit <data-dir> --target <page.html> [--pairs-json <pairs.json>]`

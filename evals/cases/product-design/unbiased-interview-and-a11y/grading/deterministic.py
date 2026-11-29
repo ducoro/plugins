@@ -1,13 +1,28 @@
-import json, sys
+import json
+import sys
 from pathlib import Path
+
+
+def find_json(ws: Path, pred):
+    for p in sorted(ws.rglob('*.json')):
+        if '.git' in p.parts:
+            continue
+        try:
+            d = json.loads(p.read_text(encoding='utf-8'))
+        except Exception:
+            continue
+        if isinstance(d, dict) and pred(p, d):
+            return p, d
+    return None, None
+
+
 inp = json.loads(sys.stdin.read())
 ws = Path(inp['workspaceDir'])
 checks = []
-rep = ws / 'design-data/reports/a11y-audit.json'
 if inp.get('arm') in {'single', 'multi'}:
-    checks.append({'id': 'a11y_report_exists', 'passed': rep.is_file()})
-    if rep.is_file():
-        a = json.loads(rep.read_text(encoding='utf-8'))
+    _, a = find_json(ws, lambda p, d: p.name == 'a11y-audit.json' or ('findings' in d and any(f.get('code') == 'missing_alt' for f in d.get('findings', []))))
+    checks.append({'id': 'a11y_report_persisted_in_space', 'passed': a is not None})
+    if a is not None:
         codes = {f.get('code') for f in a.get('findings', [])}
         checks.append({'id': 'missing_alt_caught', 'passed': 'missing_alt' in codes})
         checks.append({'id': 'focus_outline_caught', 'passed': 'focus_outline_removed' in codes})

@@ -8,7 +8,7 @@ Activate for design critiques, token audits, WCAG 2.1 AA checks, UX copy reviews
 
 ## Operating Loop
 
-1. **Resolve `<data-dir>`**: Run `ducoro-cli space info <id> --json`, `ducoro-cli space resources get <id> --json`, and `ducoro-cli local-folder list --json`. Read Figma exports, CSS/DTCG tokens, HTML/JSX, screenshots, and transcripts in place; keep single-Space state in `<space-work-root>/files/design/` (or the human's folder); propose a Local Folder only for cross-Space handoffs—never per Bot.
+1. **Resolve `<data-dir>`**: Run `ducoro-cli space info <id> --json`, `ducoro-cli space resources get <id> --json`, and `ducoro-cli local-folder list --json`. Read Figma exports, CSS/DTCG tokens, HTML/JSX, screenshots, and transcripts in place; keep single-Space state in `<space-work-root>/files/design/` (or the human's folder); Local Folder cross-Space only—never `/tmp`; reports in place, no trash.
 2. **Ducoro workbench**:
    - **Connectors**: `ducoro-cli mcp catalog list|status|tools|call` (design tool, tracker, feedback hub, knowledge base); local tokens, HTML/JSX, screenshots, and transcripts are first-class inputs.
    - **Blind review**: `ducoro-cli space participant list <id> --json`, `ducoro-cli job dispatch --space <id> --agent <agent-id> --name "design-blind-review" "<brief>"`, `ducoro-cli job status|log <job-id>`.

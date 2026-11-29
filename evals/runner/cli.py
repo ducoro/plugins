@@ -29,8 +29,119 @@ LOADER = _load('task_loader')
 SANDBOX = _load('sandbox')
 ADAPTERS = _load('adapters')
 GRADERS = _load('graders')
+LONGEVITY = _load('longevity')
 METRICS = _load('metrics')
+COMPARE = _load('compare')
 VIEWER = _load('viewer')
+
+
+def _dispatch_adapter(
+    adapter: str,
+    case: Any,
+    sb: Any,
+    arm: str,
+    t_idx: int,
+    model: str,
+    command_template: str,
+    api_base: str | None,
+    prompt_override: str | None = None,
+    epoch_meta: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    if adapter == 'oracle':
+        return ADAPTERS.run_oracle_adapter(case, sb, arm, t_idx, prompt_override=prompt_override, epoch_meta=epoch_meta)
+    if adapter == 'command':
+        if not command_template.strip():
+            raise ValueError('--command is required when --adapter command')
+        return ADAPTERS.run_command_adapter(
+            case, sb, arm, t_idx, command_template, model_id=model,
+            prompt_override=prompt_override, epoch_meta=epoch_meta,
+        )
+    if adapter == 'openai_compat':
+        return ADAPTERS.run_openai_compat_adapter(
+            case, sb, arm, t_idx, model_id=model, api_base=api_base,
+            prompt_override=prompt_override, epoch_meta=epoch_meta,
+        )
+    if adapter == 'ducoro_space':
+        return ADAPTERS.run_ducoro_space_adapter(case, sb, arm, t_idx, model_id=model)
+    raise ValueError(f'Unsupported adapter {adapter!r}')
+
+
+def _execute_trial(
+    adapter: str,
+    case: Any,
+    sb: Any,
+    arm: str,
+    t_idx: int,
+    model: str,
+    command_template: str,
+    api_base: str | None,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Run either single-turn or multi-epoch longitudinal trial on the SAME persistent sandbox workspace."""
+    if not case.epochs:
+        return _dispatch_adapter(adapter, case, sb, arm, t_idx, model, command_template, api_base)
+
+    merged: dict[str, Any] | None = None
+    transcript: list[dict[str, Any]] = []
+    epoch_records: list[dict[str, Any]] = []
+    total_in = total_out = total_tok = 0
+    total_dur = 0.0
+
+    for idx, ep in enumerate(case.epochs, start=1):
+        mutations = LONGEVITY.apply_epoch_mutation(sb.workspace_dir, ep, case.case_dir)
+        ep_meta = {
+            'index': idx,
+            'totalEpochs': len(case.epochs),
+            'label': str(ep.get('label') or f'epoch-{idx}'),
+            'asOf': ep.get('asOf'),
+            'mutations': mutations,
+        }
+        transcript.append({'role': 'system', 'event': 'epoch_start', **ep_meta})
+        ep_bundle, ep_tr = _dispatch_adapter(
+            adapter, case, sb, arm, t_idx, model, command_template, api_base,
+            prompt_override=str(ep['prompt']), epoch_meta=ep_meta,
+        )
+        transcript.extend(ep_tr)
+        if merged is None:
+            merged = dict(ep_bundle)
+            merged['toolCalls'] = list(ep_bundle.get('toolCalls') or [])
+            merged['filesRead'] = list(ep_bundle.get('filesRead') or [])
+        else:
+            merged['toolCalls'].extend(ep_bundle.get('toolCalls') or [])
+            for fr in ep_bundle.get('filesRead') or []:
+                if fr not in merged['filesRead']:
+                    merged['filesRead'].append(fr)
+            merged['finalResponse'] = ep_bundle.get('finalResponse', '')
+            if ep_bundle.get('collectorStatus') != 'COLLECTED_UNGRADED':
+                merged['collectorStatus'] = ep_bundle['collectorStatus']
+                merged['executionError'] = ep_bundle.get('executionError')
+
+        u = ep_bundle.get('usage') or {}
+        total_in += int(u.get('inputTokens', 0))
+        total_out += int(u.get('outputTokens', 0))
+        total_tok += int(u.get('totalTokens', 0))
+        total_dur += float(ep_bundle.get('durationSec', 0.0))
+        epoch_records.append({
+            'index': idx,
+            'label': ep_meta['label'],
+            'asOf': ep_meta['asOf'],
+            'mutations': mutations,
+            'status': ep_bundle.get('collectorStatus'),
+            'finalResponse': ep_bundle.get('finalResponse', ''),
+            'toolCallsCount': len(ep_bundle.get('toolCalls') or []),
+            'usage': u,
+        })
+        if ep_bundle.get('collectorStatus') in {'BLOCKED', 'EXECUTION_ERROR', 'EVIDENCE_ERROR'}:
+            break
+
+    assert merged is not None
+    merged['usage'] = {'inputTokens': total_in, 'outputTokens': total_out, 'totalTokens': total_tok}
+    merged['durationSec'] = round(total_dur, 3)
+    merged['epochs'] = epoch_records
+    # Join all epoch responses so finalResponse anchors can inspect full longitudinal deliverables while keeping per-epoch details
+    merged['finalResponse'] = '\n\n---\n\n'.join(r['finalResponse'] for r in epoch_records if r['finalResponse'])
+    after = COMMON.snapshot_tree(sb.workspace_dir)
+    merged['fsDiff'] = COMMON.diff_snapshots(sb.before_snapshot, after)
+    return merged, transcript
 
 
 def _select_cases(cases: list[Any], filter_ids: list[str] | None, filter_plugin: str | None) -> list[Any]:
@@ -49,6 +160,7 @@ def cmd_validate(evals_root: Path, plugins_root: Path) -> dict[str, Any]:
     suite, cases, known = LOADER.load_suite(evals_root, plugins_root)
     covered = sorted({c.target_plugin for c in cases if c.target_plugin})
     neg_count = sum(1 for c in cases if c.is_negative_control)
+    multi_epoch_count = sum(1 for c in cases if c.epochs)
     return {
         'valid': True,
         'suiteName': suite.get('name', 'ducoro-plugin-evals'),
@@ -57,6 +169,7 @@ def cmd_validate(evals_root: Path, plugins_root: Path) -> dict[str, Any]:
         'caseCount': len(cases),
         'coveredPlugins': covered,
         'negativeControlCount': neg_count,
+        'multiEpochCount': multi_epoch_count,
         'caseIds': [c.case_id for c in cases],
     }
 
@@ -102,18 +215,9 @@ def run_evaluation(
                 for t_idx in range(1, k_trials + 1):
                     t_key = f'{case.case_id}__{arm}__t{t_idx}'
                     sb = SANDBOX.prepare_sandbox(sandboxes_base / t_key, case, arm, known)
-                    if adapter == 'oracle':
-                        bundle, transcript = ADAPTERS.run_oracle_adapter(case, sb, arm, t_idx)
-                    elif adapter == 'command':
-                        if not command_template.strip():
-                            raise ValueError('--command is required when --adapter command')
-                        bundle, transcript = ADAPTERS.run_command_adapter(case, sb, arm, t_idx, command_template, model_id=model)
-                    elif adapter == 'openai_compat':
-                        bundle, transcript = ADAPTERS.run_openai_compat_adapter(case, sb, arm, t_idx, model_id=model, api_base=api_base)
-                    elif adapter == 'ducoro_space':
-                        bundle, transcript = ADAPTERS.run_ducoro_space_adapter(case, sb, arm, t_idx, model_id=model)
-                    else:
-                        raise ValueError(f'Unsupported adapter {adapter!r}')
+                    bundle, transcript = _execute_trial(
+                        adapter, case, sb, arm, t_idx, model, command_template, api_base,
+                    )
 
                     t_out = trials_dir / t_key
                     t_out.mkdir(parents=True, exist_ok=True)
@@ -167,8 +271,19 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument('--arm', action='append', dest='arms', choices=('vanilla', 'single', 'multi'))
             p.add_argument('--k', type=int)
 
+    p_cmp = sub.add_parser('compare', help='Compare baseline vs candidate eval-report.json for longitudinal evolution & pruning signals.')
+    p_cmp.add_argument('baseline', help='Path to baseline eval-report.json')
+    p_cmp.add_argument('candidate', help='Path to candidate eval-report.json')
+    p_cmp.add_argument('--out', help='Optional output JSON path')
+
     args = parser.parse_args(argv)
     try:
+        if args.cmd == 'compare':
+            diff = COMPARE.compare_reports(COMMON.load_json(Path(args.baseline)), COMMON.load_json(Path(args.candidate)))
+            if args.out:
+                COMMON.atomic_write_json(Path(args.out), diff)
+            print(json.dumps(diff, indent=2, ensure_ascii=False))
+            return 2 if diff['evolutionVerdict'] == 'REGRESSED' else 0
         er, pr = Path(args.evals_root).resolve(), Path(args.plugins_root).resolve()
         if args.cmd == 'validate':
             res = cmd_validate(er, pr)

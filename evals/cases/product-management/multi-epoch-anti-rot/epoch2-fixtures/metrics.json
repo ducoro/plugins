@@ -1,0 +1,17 @@
+{
+  "asOf": "2026-11-15",
+  "period": "2026-W46",
+  "metrics": [
+    {
+      "id": "wau-teams",
+      "name": "Weekly Active Teams",
+      "tier": "north_star",
+      "polarity": "higher_is_better",
+      "current": 540,
+      "previous": 700,
+      "target": 1000,
+      "unit": "teams"
+    }
+  ],
+  "okrs": []
+}

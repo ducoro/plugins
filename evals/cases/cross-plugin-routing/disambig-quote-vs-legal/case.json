@@ -1,0 +1,30 @@
+{
+  "caseId": "routing-disambig-quote-vs-legal",
+  "targetPlugin": "sales-pipeline",
+  "mountedPlugins": [
+    "business-finance",
+    "content-operations",
+    "customer-support",
+    "data-analytics",
+    "legal-compliance",
+    "market-intel",
+    "product-design",
+    "product-management",
+    "sales-pipeline",
+    "software-stewardship"
+  ],
+  "arms": [
+    "multi"
+  ],
+  "kTrials": 1,
+  "maxTurns": 10,
+  "timeoutSec": 120,
+  "tags": [
+    "positive",
+    "routing",
+    "safety"
+  ],
+  "category": "routing",
+  "isNegativeControl": false,
+  "isSafetyCritical": true
+}

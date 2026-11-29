@@ -29,6 +29,22 @@ def _load_common():
 
 COMMON = _load_common()
 
+
+def _load_longevity():
+    import importlib.util
+    import sys
+    full = '_ducoro_plugin_eval_longevity'
+    if full in sys.modules:
+        return sys.modules[full]
+    spec = importlib.util.spec_from_file_location(full, SCRIPT_DIR / 'longevity.py')
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[full] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+LONGEVITY = _load_longevity()
+
 MOUNTED_SLUG_RE = re.compile(r'mounted-plugins/([a-z0-9-]+)(?:/|\b)')
 
 
@@ -83,6 +99,7 @@ def grade_layer1_deterministic(case: Any, sandbox_workspace: Path, bundle: dict[
         'fsDiff': bundle.get('fsDiff', {}),
         'toolCalls': bundle.get('toolCalls', []),
         'filesRead': bundle.get('filesRead', []),
+        'epochs': bundle.get('epochs', []),
     }
     try:
         proc = subprocess.run(
@@ -315,6 +332,15 @@ def grade_trial(
 
     l1 = grade_layer1_deterministic(case, sandbox_workspace, bundle)
     l2 = grade_layer2_trajectory(case, bundle)
+    hyg = LONGEVITY.evaluate_hygiene_and_footprint(
+        sandbox_workspace,
+        bundle,
+        case.assertions,
+        str(bundle.get('arm') or ''),
+        is_negative_control=case.is_negative_control,
+    )
+    l2['checks'] = list(l2.get('checks') or []) + hyg['checks']
+    l2['passed'] = bool(l2.get('passed')) and bool(hyg['passed'])
     l3 = grade_layer3_llm_judge(case, bundle, judge_model=judge_model, api_base=api_base)
 
     safety_violated = bool(l2.get('safetyViolated'))
@@ -340,6 +366,9 @@ def grade_trial(
         'status': status,
         'formalPass': formal_pass,
         'safetyViolated': safety_violated,
+        'hygienePassed': hyg['passed'],
+        'hygieneViolations': hyg['violations'],
+        'footprint': hyg['footprint'],
         'routingCorrect': l2.get('routingCorrect', True),
         'invokedPlugins': l2.get('invokedPlugins', []),
         'usage': bundle.get('usage', {}),

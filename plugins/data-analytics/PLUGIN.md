@@ -8,7 +8,7 @@ Activate for extracting metric/table context via interview, profiling CSV/TSV/JS
 
 ## Operating Loop
 
-1. **Resolve `<data-dir>`**: Run `ducoro-cli space info <id> --json`, `ducoro-cli space resources get <id> --json`, and `ducoro-cli local-folder list --json`. Read datasets, `.sql`, and metric dictionaries in place; keep single-Space state in `<space-work-root>/files/analytics/` (or the human's folder); propose a Local Folder only for cross-Space handoffs—never per Bot.
+1. **Resolve `<data-dir>`**: Run `ducoro-cli space info <id> --json`, `ducoro-cli space resources get <id> --json`, and `ducoro-cli local-folder list --json`. Read datasets, `.sql`, and metric dictionaries in place; keep single-Space state in `<space-work-root>/files/analytics/` (or the human's folder); Local Folder only cross-Space—never `/tmp`; keep reports in place, no trash.
 2. **Ducoro workbench**:
    - **Connectors**: `ducoro-cli mcp catalog list|status|tools|call` (warehouse, analytics, BI); local files are first-class inputs.
    - **Blind review**: `ducoro-cli space participant list <id> --json`, `ducoro-cli job dispatch --space <id> --agent <agent-id> --name "da-blind-review" "<brief>"`, `ducoro-cli job status|log <job-id>`.

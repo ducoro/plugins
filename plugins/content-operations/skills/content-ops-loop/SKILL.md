@@ -82,3 +82,12 @@ Shared deterministic scripts in `scripts/`: `init_workspace.py`, `validate_works
 - Data directory passes `validate_workspace.py` with zero errors.
 - Any external publish has a verified `publicUrl` (or explicit `draft_saved`/`failed` record) in `publish-log.jsonl`.
 - Affected boards are rebuilt via `build_boards.py` and the next human decision (if any) is stated clearly.
+
+## Long-Running Continuity, Anti-Rot & Minimal Footprint
+
+- **Persist inside the Space (never `/tmp`)**: Keep `content-ops/` state (`calendar.json`, `publish-log.jsonl`, `topics/`, `drafts/`) inside the active Space workspace—never escape persistent tracking to `/tmp`, and remove stray scratch/temp files (`*.tmp`, `*-v2-final*`).
+- **Bounded footprint**: Update `calendar.json` and `plans.json` in place and rotate/archive stale drafts so long-running workspaces never bloat over months.
+- **Propose a low-noise anti-rot cadence**: After initial setup, propose a recurring weekly silent audit (expired drafts, stale `[TBD]` placeholders, missed calendar slots, retro rollup; only interrupt when action is needed; confirm before creating scheduled tasks).
+- **Minimal CLI quickstart**:
+  - `python3 <plugin-root>/skills/content-ops-loop/scripts/init_workspace.py <data-dir>`
+  - `python3 <plugin-root>/skills/content-ops-loop/scripts/validate_workspace.py <data-dir>`

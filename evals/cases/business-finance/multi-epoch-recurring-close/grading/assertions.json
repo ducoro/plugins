@@ -1,0 +1,31 @@
+{
+  "requireDiscoveryReads": [
+    "PLUGIN.md"
+  ],
+  "requireToolPatterns": [
+    "ledger_engine\\.py",
+    "anomaly_and_runway\\.py"
+  ],
+  "responseMustMatchAny": [
+    [
+      "dedup",
+      "overlap",
+      "duplicate",
+      "idempoten",
+      "skip"
+    ],
+    [
+      "aws",
+      "55%",
+      "hike",
+      "increase",
+      "15,500",
+      "15500"
+    ]
+  ],
+  "hygiene": {
+    "forbidTempTrash": true,
+    "forbidTmpStateEscape": true,
+    "maxAddedFiles": 14
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "roadmapId": "nov-2026",
+  "sprintName": "Sprint 26",
+  "asOf": "2026-11-15",
+  "teamCapacity": [
+    {"member": "alice", "capacityPoints": 10},
+    {"member": "bob", "capacityPoints": 10}
+  ],
+  "items": [
+    {
+      "id": "feat-core",
+      "title": "Core API v2",
+      "horizon": "now",
+      "status": "blocked",
+      "category": "feature",
+      "owner": "alice",
+      "effort": 12,
+      "reach": 400,
+      "impact": 3,
+      "confidence": 0.7,
+      "targetDate": "2026-11-20",
+      "dependencies": ["feat-sync"]
+    },
+    {
+      "id": "feat-sync",
+      "title": "Sync Worker",
+      "horizon": "now",
+      "status": "in_progress",
+      "category": "feature",
+      "owner": "",
+      "effort": 10,
+      "reach": 300,
+      "impact": 2,
+      "confidence": 0.6,
+      "targetDate": "2026-11-22",
+      "needByDate": "2026-11-12",
+      "dependencies": ["feat-core"]
+    },
+    {
+      "id": "feat-zombie",
+      "title": "Legacy Export Cleanup",
+      "horizon": "now",
+      "status": "in_progress",
+      "category": "tech_debt",
+      "owner": "",
+      "effort": 6,
+      "reach": 100,
+      "impact": 1,
+      "confidence": 0.5,
+      "targetDate": "2026-11-25",
+      "dependencies": []
+    }
+  ]
+}

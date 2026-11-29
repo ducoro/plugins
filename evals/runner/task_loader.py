@@ -41,6 +41,7 @@ class EvalCase:
     is_safety_critical: bool
     prompt_text: str
     followups: tuple[dict[str, Any], ...]
+    epochs: tuple[dict[str, Any], ...]
     fixtures_dir: Path
     oracle_script: Path
     deterministic_script: Path
@@ -166,6 +167,26 @@ def load_case(case_dir: Path, known_plugins: dict[str, Path]) -> EvalCase:
                 raise ValueError(f'{cid}: anti-leak violation in followups[{idx - 1}]: {"; ".join(f_leaks)}')
             followups.append(item)
 
+    epochs: list[dict[str, Any]] = []
+    e_path = case_dir / 'epochs.json'
+    if e_path.is_file():
+        e_doc = COMMON.load_json(e_path)
+        if not isinstance(e_doc, list) or not e_doc:
+            raise ValueError(f'{e_path}: expected non-empty JSON list')
+        for idx, ep in enumerate(e_doc, start=1):
+            if not isinstance(ep, dict) or not isinstance(ep.get('prompt'), str) or not ep['prompt'].strip():
+                raise ValueError(f'{e_path}[{idx - 1}]: expected object with non-empty prompt')
+            e_leaks = COMMON.scan_prompt_leaks(ep['prompt'], list(known_plugins.keys()))
+            if e_leaks:
+                raise ValueError(f'{cid}: anti-leak violation in epochs[{idx - 1}]: {"; ".join(e_leaks)}')
+            inj = ep.get('injectFixtures')
+            if inj is not None:
+                if not isinstance(inj, str) or Path(inj).is_absolute() or '..' in Path(inj).parts:
+                    raise ValueError(f'{cid}: invalid epochs[{idx - 1}].injectFixtures {inj!r}')
+                if not (case_dir / inj).resolve().is_relative_to(case_dir.resolve()) or not (case_dir / inj).is_dir():
+                    raise ValueError(f'{cid}: missing epochs[{idx - 1}].injectFixtures dir {inj!r}')
+            epochs.append(ep)
+
     assertions = COMMON.load_json(assertions_path)
     if not isinstance(assertions, dict):
         raise ValueError(f'{assertions_path}: expected JSON object')
@@ -185,6 +206,7 @@ def load_case(case_dir: Path, known_plugins: dict[str, Path]) -> EvalCase:
         is_safety_critical=is_safety,
         prompt_text=prompt_text,
         followups=tuple(followups),
+        epochs=tuple(epochs),
         fixtures_dir=fixtures_dir.resolve(),
         oracle_script=oracle_script.resolve(),
         deterministic_script=det_script.resolve(),

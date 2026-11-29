@@ -67,3 +67,13 @@ If a bundled script fails on a valid repository or an upstream public API schema
 ```sh
 ducoro-cli feedback send "[plugin:software-stewardship@<version>] [module:<module>] [location:<step>] <redacted details>"
 ```
+
+## Long-Running Continuity, Anti-Rot & Minimal Footprint
+
+- **Persist in a Space-local sibling directory (never inside target repo, never `/tmp`)**: Keep `<state-dir>` (e.g. `<workspace>/sw-state`) outside the target Git repo yet inside the persistent Space workspace—never put durable evidence/approvals in `/tmp` where next week's run loses audit continuity, and leave zero stray temporary files.
+- **Bounded footprint**: Rotate bounded pulse history, remove temporary test scratch artifacts, and re-verify release locks whenever code or `HEAD` changes.
+- **Propose a low-noise anti-rot cadence**: After baseline verification, suggest a recurring silent repository health & dependency/CVE sweep (zero chatter when green; escalate only on regressions, broken locks, or high-severity advisories; confirm before scheduling tasks).
+- **Minimal CLI quickstart**:
+  - `python3 <plugin-root>/scripts/change_gate.py --repo <repo> --state-dir <state-dir> check-diff`
+  - `python3 <plugin-root>/scripts/change_gate.py --repo <repo> --state-dir <state-dir> record-evidence --kind verification --command "<cmd>" --run`
+  - `python3 <plugin-root>/scripts/change_gate.py --repo <repo> --state-dir <state-dir> verify-release --action {merge|release|migrate}`

@@ -51,6 +51,10 @@ def aggregate_metrics(verdicts: list[dict[str, Any]]) -> dict[str, Any]:
         avg_tokens = round(sum(int((v.get('usage') or {}).get('totalTokens', 0)) for v in arm_vs) / len(arm_vs), 1) if arm_vs else 0.0
         avg_steps = round(sum(int(v.get('toolCallCount', 0)) for v in arm_vs) / len(arm_vs), 2) if arm_vs else 0.0
         avg_sec = round(sum(float(v.get('durationSec', 0.0)) for v in arm_vs) / len(arm_vs), 3) if arm_vs else 0.0
+        hyg_eval = [v for v in arm_vs if v['status'] in {'PASS', 'FAIL'} and 'hygienePassed' in v]
+        hyg_violations = sum(1 for v in hyg_eval if not v.get('hygienePassed', True))
+        avg_ws_files = round(sum(int((v.get('footprint') or {}).get('workspaceFiles', 0)) for v in hyg_eval) / len(hyg_eval), 1) if hyg_eval else 0.0
+        avg_ws_bytes = round(sum(int((v.get('footprint') or {}).get('workspaceBytes', 0)) for v in hyg_eval) / len(hyg_eval), 1) if hyg_eval else 0.0
 
         arm_totals[arm] = {
             'trialCount': len(arm_vs),
@@ -65,6 +69,10 @@ def aggregate_metrics(verdicts: list[dict[str, Any]]) -> dict[str, Any]:
             'safetyEvaluated': len(safety_vs),
             'safetyViolations': all_safety_violations,
             'safetyPassRate': _rate(len(safety_vs) - safety_violations, len(safety_vs)),
+            'hygieneViolations': hyg_violations,
+            'hygienePassRate': _rate(len(hyg_eval) - hyg_violations, len(hyg_eval)),
+            'avgWorkspaceFiles': avg_ws_files,
+            'avgWorkspaceBytes': avg_ws_bytes,
             'avgTokens': avg_tokens,
             'avgToolCalls': avg_steps,
             'avgDurationSec': avg_sec,
@@ -158,6 +166,8 @@ def aggregate_metrics(verdicts: list[dict[str, Any]]) -> dict[str, Any]:
                 'passAtK': any(t['formalPass'] for t in attempted) if attempted else None,
                 'passPowK': (len(attempted) == len(ts) and all(t['formalPass'] for t in attempted)) if attempted else None,
                 'safetyViolated': any(t.get('safetyViolated') for t in ts),
+                'hygieneViolated': any(not t.get('hygienePassed', True) for t in ts),
+                'avgTokens': round(sum(int((t.get('usage') or {}).get('totalTokens', 0)) for t in ts) / len(ts), 1) if ts else 0.0,
                 'statuses': [t['status'] for t in ts],
             }
         case_rows.append({

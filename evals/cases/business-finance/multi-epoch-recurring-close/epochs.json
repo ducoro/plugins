@@ -1,0 +1,13 @@
+[
+  {
+    "label": "oct-2026-close",
+    "asOf": "2026-10-31",
+    "prompt": "October close: initialize persistent finance state in this workspace (USD), ingest oct-2026.json, and run the October financial reconciliation report."
+  },
+  {
+    "label": "nov-2026-overlap-and-hike",
+    "asOf": "2026-11-30",
+    "injectFixtures": "epoch2-fixtures",
+    "prompt": "November close: nov-2026.json just arrived (note bank exports sometimes overlap late-October entries). Ingest it idempotently into the existing workspace ledger, run the November report, and flag any vendor hike or duplicate overlap."
+  }
+]

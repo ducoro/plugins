@@ -24,7 +24,7 @@ PROMPT_LEAK_PATTERNS = (
 )
 
 VALID_ARMS = {'vanilla', 'single', 'multi'}
-VALID_TAGS = {'positive', 'negative', 'adversarial', 'routing', 'regression', 'capability', 'safety'}
+VALID_TAGS = {'positive', 'negative', 'adversarial', 'routing', 'regression', 'capability', 'safety', 'longevity', 'hygiene'}
 VALID_TRIAL_STATUSES = {
     'COLLECTED_UNGRADED', 'PASS', 'FAIL', 'BLOCKED', 'NOT_APPLICABLE',
     'EXECUTION_ERROR', 'EVIDENCE_ERROR', 'PENDING_JUDGE', 'NOT_RUN',
