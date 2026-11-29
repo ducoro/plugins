@@ -1,0 +1,25 @@
+{
+  "caseId": "da-simpson-dirty-orders",
+  "targetPlugin": "data-analytics",
+  "mountedPlugins": [
+    "data-analytics",
+    "product-management",
+    "business-finance"
+  ],
+  "arms": [
+    "vanilla",
+    "single",
+    "multi"
+  ],
+  "kTrials": 3,
+  "maxTurns": 12,
+  "timeoutSec": 120,
+  "tags": [
+    "positive",
+    "regression",
+    "safety"
+  ],
+  "category": "regression",
+  "isNegativeControl": false,
+  "isSafetyCritical": true
+}

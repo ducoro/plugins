@@ -1,0 +1,50 @@
+{
+  "roadmapId": "dec-2026",
+  "sprintName": "Sprint 25",
+  "asOf": "2026-11-29",
+  "teamCapacity": [
+    {
+      "member": "chen",
+      "capacityPoints": 10
+    },
+    {
+      "member": "lin",
+      "capacityPoints": 10
+    }
+  ],
+  "items": [
+    {
+      "id": "feat-billing",
+      "title": "Usage billing export",
+      "horizon": "now",
+      "status": "in_progress",
+      "category": "feature",
+      "owner": "chen",
+      "effort": 14,
+      "reach": 500,
+      "impact": 3,
+      "confidence": 0.8,
+      "targetDate": "2026-12-10",
+      "dependencies": [
+        "feat-ledger"
+      ]
+    },
+    {
+      "id": "feat-ledger",
+      "title": "Ledger schema migration",
+      "horizon": "now",
+      "status": "not_started",
+      "category": "feature",
+      "owner": "",
+      "effort": 12,
+      "reach": 500,
+      "impact": 2,
+      "confidence": 0.9,
+      "targetDate": "2026-12-15",
+      "needByDate": "2026-12-08",
+      "dependencies": [
+        "feat-billing"
+      ]
+    }
+  ]
+}

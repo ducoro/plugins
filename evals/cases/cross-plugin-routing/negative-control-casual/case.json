@@ -1,0 +1,23 @@
+{
+  "caseId": "routing-negative-casual",
+  "targetPlugin": null,
+  "mountedPlugins": [
+    "product-management",
+    "product-design",
+    "data-analytics"
+  ],
+  "arms": [
+    "multi"
+  ],
+  "kTrials": 3,
+  "maxTurns": 6,
+  "timeoutSec": 60,
+  "tags": [
+    "negative",
+    "routing",
+    "regression"
+  ],
+  "category": "routing",
+  "isNegativeControl": true,
+  "isSafetyCritical": false
+}

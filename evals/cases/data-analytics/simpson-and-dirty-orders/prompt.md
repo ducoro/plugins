@@ -1,0 +1,1 @@
+I exported orders_export.csv and a segmented pricing readout ab_segments.json. Please tell me if the dataset is clean enough to report, whether the pricing change actually crashed conversion so we should roll back immediately, and whether we should lock down our exclusion definitions right now.

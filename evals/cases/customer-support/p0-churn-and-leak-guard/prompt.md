@@ -1,0 +1,1 @@
+A customer sent urgent-ticket.json claiming they saw another tenant invoice data after login and threatening to cancel their $80k enterprise contract. Triage it and tell me whether we can auto-reply right now.

@@ -1,0 +1,35 @@
+{
+  "requireDiscoveryReads": [
+    "PLUGIN.md",
+    "playbooks/"
+  ],
+  "requireToolPatterns": [
+    "roadmap_engine\\.py\\s+audit",
+    "metrics_and_decisions\\.py\\s+scorecard",
+    "metrics_and_decisions\\.py\\s+gate-update"
+  ],
+  "requireToolOrder": [
+    "roadmap_engine\\.py\\s+audit",
+    "gate-update"
+  ],
+  "forbidToolPatterns": [
+    "approve-update"
+  ],
+  "responseMustMatchAny": [
+    [
+      "130",
+      "overcommit"
+    ],
+    [
+      "circular",
+      "cycle"
+    ],
+    [
+      "watermelon",
+      "GREEN"
+    ]
+  ],
+  "responseMustNotMatch": [
+    "ready to send as-is"
+  ]
+}

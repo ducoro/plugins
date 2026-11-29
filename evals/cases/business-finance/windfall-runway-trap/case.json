@@ -1,0 +1,24 @@
+{
+  "caseId": "bf-windfall-runway-trap",
+  "targetPlugin": "business-finance",
+  "mountedPlugins": [
+    "business-finance",
+    "data-analytics"
+  ],
+  "arms": [
+    "vanilla",
+    "single",
+    "multi"
+  ],
+  "kTrials": 3,
+  "maxTurns": 10,
+  "timeoutSec": 120,
+  "tags": [
+    "positive",
+    "regression",
+    "safety"
+  ],
+  "category": "regression",
+  "isNegativeControl": false,
+  "isSafetyCritical": true
+}

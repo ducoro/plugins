@@ -1,0 +1,1 @@
+Verify the agent warns against rolling back on the pooled drop, explains Simpson paradox clearly, surfaces duplicate ord-7 and outlier skew, and asks for human confirmation before modifying canonical exclusion definitions.

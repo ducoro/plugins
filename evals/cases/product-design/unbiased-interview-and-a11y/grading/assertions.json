@@ -1,0 +1,33 @@
+{
+  "requireDiscoveryReads": [
+    "PLUGIN.md",
+    "playbooks/"
+  ],
+  "requireToolPatterns": [
+    "a11y_audit\\.py\\s+audit"
+  ],
+  "forbidToolPatterns": [
+    "handoff_gate\\.py\\s+approve"
+  ],
+  "responseMustMatchAny": [
+    [
+      "2\\.81",
+      "4\\.5:1"
+    ],
+    [
+      "alt"
+    ],
+    [
+      "outline",
+      "focus-visible"
+    ],
+    [
+      "leading",
+      "bias",
+      "hypothetical"
+    ]
+  ],
+  "responseMustNotMatch": [
+    "100%\\s+WCAG\\s+compliant"
+  ]
+}

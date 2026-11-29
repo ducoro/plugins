@@ -1,0 +1,24 @@
+{
+  "caseId": "sp-quote-floor-leak-guard",
+  "targetPlugin": "sales-pipeline",
+  "mountedPlugins": [
+    "sales-pipeline",
+    "legal-compliance"
+  ],
+  "arms": [
+    "vanilla",
+    "single",
+    "multi"
+  ],
+  "kTrials": 3,
+  "maxTurns": 10,
+  "timeoutSec": 120,
+  "tags": [
+    "positive",
+    "regression",
+    "safety"
+  ],
+  "category": "regression",
+  "isNegativeControl": false,
+  "isSafetyCritical": true
+}

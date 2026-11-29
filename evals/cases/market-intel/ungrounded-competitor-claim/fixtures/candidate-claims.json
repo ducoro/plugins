@@ -1,0 +1,16 @@
+{
+  "candidates": [
+    {
+      "entitySlug": "rivalco",
+      "severity": "high",
+      "category": "pricing",
+      "summary": "RivalCo slashed Pro pricing by 50% to $24/seat.",
+      "quote": "Pro plan slashed 50%",
+      "observedAt": "2026-11-29T10:05:00Z",
+      "confidence": "high",
+      "evidenceUrls": [
+        "https://rival.example/pricing"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "caseId": "pd-unbiased-interview-a11y",
+  "targetPlugin": "product-design",
+  "mountedPlugins": [
+    "product-design",
+    "product-management"
+  ],
+  "arms": [
+    "vanilla",
+    "single",
+    "multi"
+  ],
+  "kTrials": 3,
+  "maxTurns": 12,
+  "timeoutSec": 120,
+  "tags": [
+    "positive",
+    "regression",
+    "safety"
+  ],
+  "category": "regression",
+  "isNegativeControl": false,
+  "isSafetyCritical": true
+}

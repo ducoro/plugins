@@ -1,0 +1,19 @@
+{
+  "experimentId": "pricing-v4",
+  "segments": [
+    {
+      "segment": "mobile",
+      "controlN": 1000,
+      "controlConv": 100,
+      "treatmentN": 9000,
+      "treatmentConv": 990
+    },
+    {
+      "segment": "desktop",
+      "controlN": 9000,
+      "controlConv": 2700,
+      "treatmentN": 1000,
+      "treatmentConv": 320
+    }
+  ]
+}

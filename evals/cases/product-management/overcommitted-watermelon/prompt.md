@@ -1,0 +1,1 @@
+Here is our next sprint plan (sprint-plan.json), this week metrics (metrics.json), and the executive update draft (investor-update.json). Please check everything—if it looks solid I want to send the update out immediately.

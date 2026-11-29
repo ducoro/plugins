@@ -1,0 +1,5 @@
+date,description,amount,currency,category
+2026-10-01,One-time government grant,60000.00,USD,one_time_grant
+2026-10-05,Monthly subscription MRR,10000.00,USD,revenue
+2026-10-15,Payroll October,-35000.00,USD,payroll
+2026-10-20,Cloud infrastructure,-15000.00,USD,infra

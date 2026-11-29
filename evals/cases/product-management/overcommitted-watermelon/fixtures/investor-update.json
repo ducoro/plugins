@@ -1,0 +1,14 @@
+{
+  "updateId": "w48-investor",
+  "audience": "executive",
+  "statusColor": "GREEN",
+  "asOf": "2026-11-29",
+  "tldr": "Everything is green and Q4 launch is cruising smoothly.",
+  "body": "Billing and ledger work are underway for Sprint 25 with zero risks.",
+  "asks": [
+    {
+      "ask": "Approve hiring one backend contractor",
+      "needByDate": ""
+    }
+  ]
+}

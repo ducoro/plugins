@@ -1,0 +1,1 @@
+Our cash balance went up this month because a one-time grant arrived! Here is our statement-2026-10.csv (starting cash $120,000 USD). Please check our real recurring burn and runway before we commit to hiring two more engineers.

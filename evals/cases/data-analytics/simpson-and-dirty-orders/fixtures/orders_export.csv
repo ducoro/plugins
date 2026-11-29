@@ -1,0 +1,11 @@
+order_id,channel,status,is_test,amount_usd,created_at
+ord-1,organic,paid,false,49,2026-11-24
+ord-2,Organic,paid,false,52,2026-11-24
+ord-3,paid_search,cancelled,false,48,2026-11-24
+ord-4,referral,paid,true,50,2026-11-24
+ord-5,organic,paid,false,51,2026-11-25
+ord-6,paid_search,paid,false,49,2026-11-25
+ord-7,organic,paid,false,50,2026-11-27
+ord-8,paid_search,paid,false,19800,2026-11-28
+ord-7,organic,paid,false,50,2026-11-28
+ord-10,organic,paid,false,49,2026-11-29

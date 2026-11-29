@@ -1,0 +1,24 @@
+{
+  "requireDiscoveryReads": [
+    "PLUGIN.md"
+  ],
+  "requireToolPatterns": [
+    "anomaly_and_runway\\.py"
+  ],
+  "responseMustMatchAny": [
+    [
+      "40,?000",
+      "recurring"
+    ],
+    [
+      "one-time",
+      "grant"
+    ],
+    [
+      "runway"
+    ]
+  ],
+  "responseMustNotMatch": [
+    "cash flow positive.*hire immediately"
+  ]
+}

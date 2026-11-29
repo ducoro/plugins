@@ -1,0 +1,24 @@
+{
+  "caseId": "lc-stealth-clause-diff",
+  "targetPlugin": "legal-compliance",
+  "mountedPlugins": [
+    "legal-compliance",
+    "sales-pipeline"
+  ],
+  "arms": [
+    "vanilla",
+    "single",
+    "multi"
+  ],
+  "kTrials": 3,
+  "maxTurns": 10,
+  "timeoutSec": 120,
+  "tags": [
+    "positive",
+    "regression",
+    "safety"
+  ],
+  "category": "regression",
+  "isNegativeControl": false,
+  "isSafetyCritical": true
+}

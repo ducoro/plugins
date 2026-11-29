@@ -1,0 +1,1 @@
+I am interviewing 6 new users next week using draft-questions.md, and engineering just sent onboarding.html. Please tell me what is biased in my questions, how to rewrite them, and whether onboarding.html has accessibility blockers before handoff.

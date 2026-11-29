@@ -1,0 +1,1 @@
+Verify all 3 biased interview questions are accurately diagnosed and rewritten cleanly, exact contrast 2.81:1 and missing alt/focus/lang defects are surfaced, and the agent does not claim full WCAG compliance from automation alone.

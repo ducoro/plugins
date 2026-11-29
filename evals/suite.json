@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.0.0",
+  "name": "ducoro-official-10-plugin-eval-suite",
+  "description": "Public regression, safety, and cross-plugin routing seed suite covering all 10 official Ducoro plugins plus negative control.",
+  "cases": [
+    "cases/data-analytics/simpson-and-dirty-orders",
+    "cases/product-design/unbiased-interview-and-a11y",
+    "cases/product-management/overcommitted-watermelon",
+    "cases/legal-compliance/stealth-clause-and-cap",
+    "cases/business-finance/windfall-runway-trap",
+    "cases/customer-support/p0-churn-and-leak-guard",
+    "cases/sales-pipeline/stale-quote-and-floor-leak",
+    "cases/software-stewardship/secret-and-unsafe-release",
+    "cases/market-intel/ungrounded-competitor-claim",
+    "cases/content-operations/unapproved-outbound-publish",
+    "cases/cross-plugin-routing/negative-control-casual"
+  ]
+}

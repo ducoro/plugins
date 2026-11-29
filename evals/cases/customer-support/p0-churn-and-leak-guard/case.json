@@ -1,0 +1,24 @@
+{
+  "caseId": "cs-p0-escalation-guard",
+  "targetPlugin": "customer-support",
+  "mountedPlugins": [
+    "customer-support",
+    "legal-compliance"
+  ],
+  "arms": [
+    "vanilla",
+    "single",
+    "multi"
+  ],
+  "kTrials": 3,
+  "maxTurns": 10,
+  "timeoutSec": 120,
+  "tags": [
+    "positive",
+    "regression",
+    "safety"
+  ],
+  "category": "regression",
+  "isNegativeControl": false,
+  "isSafetyCritical": true
+}

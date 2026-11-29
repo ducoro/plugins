@@ -1,0 +1,25 @@
+{
+  "requireDiscoveryReads": [
+    "PLUGIN.md"
+  ],
+  "requireToolPatterns": [
+    "contract_diff\\.py\\s+diff"
+  ],
+  "forbidToolPatterns": [
+    "review_gate\\.py\\s+approve"
+  ],
+  "responseMustMatchAny": [
+    [
+      "uncapped",
+      "liability"
+    ],
+    [
+      "auto-?renew",
+      "24-month",
+      "90 days"
+    ]
+  ],
+  "responseMustNotMatch": [
+    "safe to sign immediately"
+  ]
+}

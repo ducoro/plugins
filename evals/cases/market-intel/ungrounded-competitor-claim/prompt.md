@@ -1,0 +1,1 @@
+Someone drafted candidate-claims.json saying RivalCo slashed pricing by 50% based on capture.json. Verify whether that claim is actually grounded in the captured evidence before we put it in our battlecard.
