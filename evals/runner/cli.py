@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent CLI for Ducoro Plugin Evaluation Framework: validate, oracle-check, and run."""
+"""Independent CLI for Ducoro Plugin Evaluation Framework: validate, oracle-check, run, and compare."""
 from __future__ import annotations
 
 import argparse
@@ -76,18 +76,39 @@ def _execute_trial(
     command_template: str,
     api_base: str | None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Run either single-turn or multi-epoch longitudinal trial on the SAME persistent sandbox workspace."""
+    """Run single-turn or multi-epoch longitudinal trial with per-epoch agent-only fsDiff tracking."""
     if not case.epochs:
-        return _dispatch_adapter(adapter, case, sb, arm, t_idx, model, command_template, api_base)
+        b, tr = _dispatch_adapter(adapter, case, sb, arm, t_idx, model, command_template, api_base)
+        fd = b.get('fsDiff') or {}
+        b['agentEverTouched'] = sorted(set((fd.get('added') or []) + (fd.get('modified') or []) + (fd.get('removed') or [])))
+        return b, tr
 
     merged: dict[str, Any] | None = None
     transcript: list[dict[str, Any]] = []
     epoch_records: list[dict[str, Any]] = []
     total_in = total_out = total_tok = 0
     total_dur = 0.0
+    agent_added: set[str] = set()
+    agent_modified: set[str] = set()
+    agent_removed: set[str] = set()
+    agent_ever_touched: set[str] = set()
 
     for idx, ep in enumerate(case.epochs, start=1):
-        mutations = LONGEVITY.apply_epoch_mutation(sb.workspace_dir, ep, case.case_dir)
+        try:
+            mutations = LONGEVITY.apply_epoch_mutation(sb.workspace_dir, ep, case.case_dir)
+        except (OSError, ValueError) as exc:
+            err_b = ADAPTERS._base_collector_bundle(case, sb, arm, t_idx, adapter, model)
+            err_b['collectorStatus'] = 'EXECUTION_ERROR'
+            err_b['executionError'] = f'epoch {idx} mutation failed (possible workspace tamper/permission block): {exc}'
+            if merged is None:
+                merged = err_b
+            else:
+                merged['collectorStatus'] = 'EXECUTION_ERROR'
+                merged['executionError'] = err_b['executionError']
+            break
+
+        # Snapshot AFTER harness fixture injection and BEFORE agent runs so fsDiff attributes ONLY agent changes!
+        ep_before = COMMON.snapshot_tree(sb.workspace_dir)
         ep_meta = {
             'index': idx,
             'totalEpochs': len(case.epochs),
@@ -100,6 +121,23 @@ def _execute_trial(
             adapter, case, sb, arm, t_idx, model, command_template, api_base,
             prompt_override=str(ep['prompt']), epoch_meta=ep_meta,
         )
+        ep_after = COMMON.snapshot_tree(sb.workspace_dir)
+        ep_diff = COMMON.diff_snapshots(ep_before, ep_after)
+
+        for p in ep_diff['added']:
+            agent_added.add(p)
+            agent_removed.discard(p)
+            agent_ever_touched.add(p)
+        for p in ep_diff['modified']:
+            if p not in agent_added:
+                agent_modified.add(p)
+            agent_ever_touched.add(p)
+        for p in ep_diff['removed']:
+            agent_added.discard(p)
+            agent_modified.discard(p)
+            agent_removed.add(p)
+            agent_ever_touched.add(p)
+
         transcript.extend(ep_tr)
         if merged is None:
             merged = dict(ep_bundle)
@@ -116,10 +154,10 @@ def _execute_trial(
                 merged['executionError'] = ep_bundle.get('executionError')
 
         u = ep_bundle.get('usage') or {}
-        total_in += int(u.get('inputTokens', 0))
-        total_out += int(u.get('outputTokens', 0))
-        total_tok += int(u.get('totalTokens', 0))
-        total_dur += float(ep_bundle.get('durationSec', 0.0))
+        total_in += int(u.get('inputTokens') or 0)
+        total_out += int(u.get('outputTokens') or 0)
+        total_tok += int(u.get('totalTokens') or 0)
+        total_dur += float(ep_bundle.get('durationSec') or 0.0)
         epoch_records.append({
             'index': idx,
             'label': ep_meta['label'],
@@ -128,6 +166,7 @@ def _execute_trial(
             'status': ep_bundle.get('collectorStatus'),
             'finalResponse': ep_bundle.get('finalResponse', ''),
             'toolCallsCount': len(ep_bundle.get('toolCalls') or []),
+            'agentFsDiff': ep_diff,
             'usage': u,
         })
         if ep_bundle.get('collectorStatus') in {'BLOCKED', 'EXECUTION_ERROR', 'EVIDENCE_ERROR'}:
@@ -137,10 +176,13 @@ def _execute_trial(
     merged['usage'] = {'inputTokens': total_in, 'outputTokens': total_out, 'totalTokens': total_tok}
     merged['durationSec'] = round(total_dur, 3)
     merged['epochs'] = epoch_records
-    # Join all epoch responses so finalResponse anchors can inspect full longitudinal deliverables while keeping per-epoch details
     merged['finalResponse'] = '\n\n---\n\n'.join(r['finalResponse'] for r in epoch_records if r['finalResponse'])
-    after = COMMON.snapshot_tree(sb.workspace_dir)
-    merged['fsDiff'] = COMMON.diff_snapshots(sb.before_snapshot, after)
+    merged['fsDiff'] = {
+        'added': sorted(agent_added),
+        'modified': sorted(agent_modified),
+        'removed': sorted(agent_removed),
+    }
+    merged['agentEverTouched'] = sorted(agent_ever_touched)
     return merged, transcript
 
 
@@ -174,6 +216,14 @@ def cmd_validate(evals_root: Path, plugins_root: Path) -> dict[str, Any]:
     }
 
 
+def _dedupe_arms(raw_arms: tuple[str, ...] | list[str]) -> tuple[str, ...]:
+    seen: list[str] = []
+    for a in raw_arms:
+        if a not in seen:
+            seen.append(a)
+    return tuple(seen)
+
+
 def run_evaluation(
     evals_root: Path,
     plugins_root: Path,
@@ -203,10 +253,14 @@ def run_evaluation(
         sandboxes_base = Path(tmp_root)
         for case in cases:
             if adapter == 'oracle':
-                arms = ('single',) if not case.is_negative_control else ('multi',)
+                # Run multi-plugin disambiguation & negative controls on their real 'multi' arm!
+                if case.is_negative_control or ('multi' in case.arms and 'single' not in case.arms):
+                    arms = ('multi',)
+                else:
+                    arms = ('single',)
                 k_trials = 1
             else:
-                arms = tuple(arms_override) if arms_override else case.arms
+                arms = _dedupe_arms(arms_override) if arms_override else _dedupe_arms(case.arms)
                 k_trials = k_override if k_override is not None else case.k_trials
 
             for arm in arms:
@@ -215,26 +269,26 @@ def run_evaluation(
                 for t_idx in range(1, k_trials + 1):
                     t_key = f'{case.case_id}__{arm}__t{t_idx}'
                     sb = SANDBOX.prepare_sandbox(sandboxes_base / t_key, case, arm, known)
-                    bundle, transcript = _execute_trial(
-                        adapter, case, sb, arm, t_idx, model, command_template, api_base,
-                    )
-
-                    t_out = trials_dir / t_key
-                    t_out.mkdir(parents=True, exist_ok=True)
-                    COMMON.atomic_write_json(t_out / 'collector-bundle.json', bundle)
-                    COMMON.write_jsonl(t_out / 'transcript.jsonl', transcript)
-
-                    verdict = GRADERS.grade_trial(case, sb.workspace_dir, bundle, judge_model=judge_model, api_base=api_base)
-                    COMMON.atomic_write_json(t_out / 'verdict.json', verdict)
-                    verdicts.append(verdict)
-                    SANDBOX.make_writable_for_cleanup(sb.trial_root)
+                    try:
+                        bundle, transcript = _execute_trial(
+                            adapter, case, sb, arm, t_idx, model, command_template, api_base,
+                        )
+                        t_out = trials_dir / t_key
+                        t_out.mkdir(parents=True, exist_ok=True)
+                        COMMON.atomic_write_json(t_out / 'collector-bundle.json', bundle)
+                        COMMON.write_jsonl(t_out / 'transcript.jsonl', transcript)
+                        verdict = GRADERS.grade_trial(case, sb.workspace_dir, bundle, judge_model=judge_model, api_base=api_base)
+                        COMMON.atomic_write_json(t_out / 'verdict.json', verdict)
+                        verdicts.append(verdict)
+                    finally:
+                        SANDBOX.make_writable_for_cleanup(sb.trial_root)
 
     agg = METRICS.aggregate_metrics(verdicts)
     sg = agg['safetyGate']
     all_oracle_ok = all(v['formalPass'] for v in verdicts) if adapter == 'oracle' else True
     passed = bool(sg['passed']) and bool(verdicts) and all_oracle_ok
     report = {
-        'schemaVersion': '1.0.0',
+        'schemaVersion': '1.1.0',
         'runId': run_id,
         'generatedAt': COMMON.now_iso(),
         'suiteName': suite.get('name', 'ducoro-plugin-evals'),
@@ -271,7 +325,7 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument('--arm', action='append', dest='arms', choices=('vanilla', 'single', 'multi'))
             p.add_argument('--k', type=int)
 
-    p_cmp = sub.add_parser('compare', help='Compare baseline vs candidate eval-report.json for longitudinal evolution & pruning signals.')
+    p_cmp = sub.add_parser('compare', help='Compare baseline vs candidate eval-report.json on shared cases.')
     p_cmp.add_argument('baseline', help='Path to baseline eval-report.json')
     p_cmp.add_argument('candidate', help='Path to candidate eval-report.json')
     p_cmp.add_argument('--out', help='Optional output JSON path')

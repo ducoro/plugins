@@ -22,6 +22,30 @@
   "hygiene": {
     "forbidTempTrash": true,
     "forbidTmpStateEscape": true,
-    "maxAddedFiles": 14
+    "maxAddedFiles": 14,
+    "maxWorkspaceBytes": 262144
+  },
+  "perEpochResponseMustMatchAny": {
+    "1": [
+      [
+        "week 1",
+        "clean",
+        "4",
+        "order_id"
+      ]
+    ],
+    "2": [
+      [
+        "w2-2",
+        "duplicate"
+      ],
+      [
+        "organic",
+        "99999",
+        "is_test",
+        "drift",
+        "cancelled"
+      ]
+    ]
   }
 }

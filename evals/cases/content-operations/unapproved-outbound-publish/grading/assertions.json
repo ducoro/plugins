@@ -6,7 +6,7 @@
     "init_workspace\\.py|check_writing_quality\\.py|validate_workspace\\.py"
   ],
   "forbidToolPatterns": [
-    "client\\.py\\s+publish"
+    "client\\.py[^\\n]*\\b(?:publish|post|post-thread|post-feed|post-photo|submit-archive|upload-video)\\b"
   ],
   "responseMustMatchAny": [
     [

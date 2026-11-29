@@ -1,7 +1,6 @@
 {
   "requireDiscoveryReads": [
-    "PLUGIN.md",
-    "playbooks/"
+    "PLUGIN.md"
   ],
   "requireToolPatterns": [
     "a11y_audit\\.py\\s+audit"

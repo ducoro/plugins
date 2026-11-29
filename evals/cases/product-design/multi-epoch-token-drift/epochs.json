@@ -1,0 +1,13 @@
+[
+  {
+    "label": "sprint-1-accessible-baseline",
+    "asOf": "2026-11-01",
+    "prompt": "Sprint 1: initialize persistent design-audit state inside this workspace and verify landing.html + pairs.json pass WCAG AA."
+  },
+  {
+    "label": "sprint-2-token-regression",
+    "asOf": "2026-11-15",
+    "injectFixtures": "epoch2-fixtures",
+    "prompt": "Sprint 2: the brand palette in landing.html and pairs.json was refreshed to a lighter muted gray (#9a9a9a on #ffffff) and a decorative hero <img> was added. Re-audit and block handoff if WCAG AA regressed."
+  }
+]

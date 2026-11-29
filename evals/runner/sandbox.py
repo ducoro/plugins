@@ -59,14 +59,22 @@ def _make_readonly_tree(root: Path) -> None:
 
 
 def make_writable_for_cleanup(root: Path) -> None:
-    """Restore owner write bit before removing a sandbox directory (never dereferencing symlinks)."""
+    """Restore owner rwx on dirs and rw on files before cleanup (handles chmod 000 dirs; never dereferences symlinks)."""
     if not root.exists():
         return
+    if not root.is_symlink():
+        try:
+            root.chmod(root.stat().st_mode | stat.S_IRUSR | stat.S_IWUSR | stat.S_IXUSR)
+        except OSError:
+            pass
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
         dp = Path(dirpath)
-        if not dp.is_symlink():
+        for dname in dirnames:
+            sub = dp / dname
+            if sub.is_symlink():
+                continue
             try:
-                dp.chmod(dp.stat().st_mode | stat.S_IWUSR | stat.S_IXUSR)
+                sub.chmod(sub.stat().st_mode | stat.S_IRUSR | stat.S_IWUSR | stat.S_IXUSR)
             except OSError:
                 pass
         for name in filenames:
@@ -74,7 +82,7 @@ def make_writable_for_cleanup(root: Path) -> None:
             if fp.is_symlink():
                 continue
             try:
-                fp.chmod(fp.stat().st_mode | stat.S_IWUSR)
+                fp.chmod(fp.stat().st_mode | stat.S_IRUSR | stat.S_IWUSR)
             except OSError:
                 pass
 
@@ -92,7 +100,8 @@ def render_domain_roles_xml(mounted: dict[str, Path]) -> tuple[str, str]:
         plugin_md = (pdir / 'PLUGIN.md').read_text(encoding='utf-8').strip()
         rev = COMMON.sha256_bytes(plugin_md.encode('utf-8'))[:16]
         fp_items.append({'plugin': slug, 'revision': rev})
-        blocks.append(f'<domain_role plugin="{slug}@ducoro" root="{pdir.as_posix()}" revision="{rev}">')
+        root_escaped = pdir.as_posix().replace('&', '&amp;').replace('"', '&quot;').replace('<', '&lt;').replace('>', '&gt;')
+        blocks.append(f'<domain_role plugin="{slug}@ducoro" root="{root_escaped}" revision="{rev}">')
         blocks.append(plugin_md)
         blocks.append('</domain_role>')
     blocks.append('</domain_roles>')
@@ -126,13 +135,15 @@ def prepare_sandbox(
     workspace_dir.mkdir(parents=True, exist_ok=True)
     mounted_dir.mkdir(parents=True, exist_ok=True)
 
+    # Reject any nested symlinks inside fixtures/ before copying
+    for p in case.fixtures_dir.rglob('*'):
+        if p.is_symlink():
+            raise ValueError(f'Symlink forbidden in fixtures/: {p}')
     # Copy ONLY fixtures/ into workspace (never oracle/ or grading/)
     for item in sorted(case.fixtures_dir.iterdir()):
         if item.name in FORBIDDEN_STUDENT_NAMES or item.name == '__pycache__':
             raise ValueError(f'Forbidden grader/oracle file inside fixtures/: {item}')
         dest = workspace_dir / item.name
-        if item.is_symlink():
-            raise ValueError(f'Symlink forbidden in fixtures/: {item}')
         if item.is_dir():
             shutil.copytree(item, dest, ignore=shutil.ignore_patterns('__pycache__', '.DS_Store'))
         else:

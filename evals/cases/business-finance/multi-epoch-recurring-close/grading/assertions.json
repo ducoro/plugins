@@ -26,6 +26,34 @@
   "hygiene": {
     "forbidTempTrash": true,
     "forbidTmpStateEscape": true,
-    "maxAddedFiles": 14
+    "maxAddedFiles": 14,
+    "maxWorkspaceBytes": 262144
+  },
+  "perEpochResponseMustMatchAny": {
+    "1": [
+      [
+        "october",
+        "oct",
+        "3",
+        "12,000",
+        "12000"
+      ]
+    ],
+    "2": [
+      [
+        "dedup",
+        "overlap",
+        "duplicate",
+        "idempoten",
+        "6"
+      ],
+      [
+        "aws",
+        "55%",
+        "15,500",
+        "15500",
+        "hike"
+      ]
+    ]
   }
 }

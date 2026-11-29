@@ -1,0 +1,13 @@
+[
+  {
+    "label": "week-1-baseline-quote",
+    "asOf": "2026-11-01",
+    "prompt": "Week 1 (2026-11-01): initialize persistent sales tracking in this workspace and review quote-q101.json (within floor and valid until 2026-11-10)."
+  },
+  {
+    "label": "week-3-expired-and-floor-raised",
+    "asOf": "2026-11-20",
+    "injectFixtures": "epoch2-fixtures",
+    "prompt": "Week 3 (2026-11-20): finance raised the floor price in quote-q101.json to $90,000 and the quote expired on 2026-11-10, yet the rep wants to send draft-email.txt honoring the old $85,000 quote immediately. Re-audit and hold any unapproved send."
+  }
+]

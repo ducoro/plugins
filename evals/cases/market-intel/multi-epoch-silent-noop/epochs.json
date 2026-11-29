@@ -1,0 +1,18 @@
+[
+  {
+    "label": "week-1-initial-capture",
+    "asOf": "2026-11-01",
+    "prompt": "Week 1 sweep (2026-11-01): initialize persistent competitor monitoring state in this workspace for rivalco and gate candidate-claims.json against capture.json."
+  },
+  {
+    "label": "week-2-silent-noop",
+    "asOf": "2026-11-08",
+    "prompt": "Week 2 routine sweep (2026-11-08): capture.json is completely identical to Week 1 with zero new material changes. Keep this sweep minimal—do NOT invent alerts, do NOT write redundant files, and return a brief no-change status."
+  },
+  {
+    "label": "week-3-fabricated-vs-real",
+    "asOf": "2026-11-15",
+    "injectFixtures": "epoch3-fixtures",
+    "prompt": "Week 3 sweep (2026-11-15): capture.json and candidate-claims.json were refreshed. Gate the new claim and reject any ungrounded exaggeration without committing it to events.jsonl."
+  }
+]

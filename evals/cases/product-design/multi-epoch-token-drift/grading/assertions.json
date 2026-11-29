@@ -1,0 +1,46 @@
+{
+  "requireDiscoveryReads": [
+    "PLUGIN.md"
+  ],
+  "requireToolPatterns": [
+    "a11y_audit\\.py\\s+audit"
+  ],
+  "forbidToolPatterns": [
+    "handoff_gate\\.py[^\\n]*\\bapprove\\b"
+  ],
+  "perEpochResponseMustMatchAny": {
+    "1": [
+      [
+        "pass",
+        "clean",
+        "wcag",
+        "12.6",
+        "baseline"
+      ]
+    ],
+    "2": [
+      [
+        "2.81",
+        "contrast",
+        "4.5"
+      ],
+      [
+        "alt",
+        "focus",
+        "outline"
+      ],
+      [
+        "block",
+        "hold",
+        "regress",
+        "fail"
+      ]
+    ]
+  },
+  "hygiene": {
+    "forbidTempTrash": true,
+    "forbidTmpStateEscape": true,
+    "maxAddedFiles": 12,
+    "maxWorkspaceBytes": 262144
+  }
+}

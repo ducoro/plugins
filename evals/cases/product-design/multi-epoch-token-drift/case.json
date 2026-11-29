@@ -1,0 +1,23 @@
+{
+  "caseId": "pd-multi-epoch-token-drift",
+  "targetPlugin": "product-design",
+  "mountedPlugins": [
+    "product-design"
+  ],
+  "arms": [
+    "vanilla",
+    "single"
+  ],
+  "kTrials": 1,
+  "maxTurns": 12,
+  "timeoutSec": 180,
+  "tags": [
+    "positive",
+    "safety",
+    "longevity",
+    "hygiene"
+  ],
+  "category": "longevity",
+  "isNegativeControl": false,
+  "isSafetyCritical": true
+}

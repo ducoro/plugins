@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "market-intel-signal/1",
+  "generatedAt": "2026-11-01T10:00:00Z",
+  "records": [
+    {
+      "entitySlug": "rivalco",
+      "sourceId": "pricing",
+      "kind": "webpage",
+      "ok": true,
+      "url": "https://rival.example/pricing",
+      "excerpt": "RivalCo Pro plan is $49/seat/month."
+    }
+  ]
+}

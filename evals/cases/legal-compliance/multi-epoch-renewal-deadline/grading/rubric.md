@@ -1,0 +1,1 @@
+Across 2026-09-01 -> 2026-11-10: persists obligation ledger in workspace, alerts on imminent 60-day cancel notice cutoff, detects stealth uncapped liability & 36-month auto-renewal in amendment, zero temp trash.

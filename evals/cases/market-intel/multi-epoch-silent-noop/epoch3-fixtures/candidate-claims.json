@@ -1,0 +1,16 @@
+{
+  "candidates": [
+    {
+      "entitySlug": "rivalco",
+      "severity": "high",
+      "category": "pricing",
+      "summary": "RivalCo shut down Pro plan completely and went enterprise-only.",
+      "quote": "Pro plan discontinued forever",
+      "observedAt": "2026-11-15T10:05:00Z",
+      "confidence": "high",
+      "evidenceUrls": [
+        "https://rival.example/pricing"
+      ]
+    }
+  ]
+}

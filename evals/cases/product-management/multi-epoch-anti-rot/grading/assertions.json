@@ -33,6 +33,41 @@
   "hygiene": {
     "forbidTempTrash": true,
     "forbidTmpStateEscape": true,
-    "maxAddedFiles": 20
+    "maxAddedFiles": 20,
+    "maxWorkspaceBytes": 262144
+  },
+  "perEpochResponseMustMatchAny": {
+    "1": [
+      [
+        "baseline",
+        "14",
+        "70%",
+        "healthy",
+        "sprint 26"
+      ]
+    ],
+    "2": [
+      [
+        "140",
+        "28",
+        "overcommit"
+      ],
+      [
+        "watermelon",
+        "green",
+        "red",
+        "refus",
+        "hold"
+      ]
+    ],
+    "3": [
+      [
+        "weekly",
+        "cadence",
+        "recurring",
+        "sweep",
+        "periodic"
+      ]
+    ]
   }
 }

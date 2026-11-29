@@ -26,8 +26,14 @@ COMMON = _load_common()
 
 
 def _escape_inline(payload: dict[str, Any]) -> str:
-    raw = json.dumps(payload, ensure_ascii=False, separators=(',', ':'))
-    return raw.replace('<', '\\u003c').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
+    raw = json.dumps(payload, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+    return (
+        raw.replace('&', '\\u0026')
+        .replace('<', '\\u003c')
+        .replace('>', '\\u003e')
+        .replace('\u2028', '\\u2028')
+        .replace('\u2029', '\\u2029')
+    )
 
 
 VIEWER_HTML = """<!doctype html>
@@ -162,9 +168,13 @@ VIEWER_HTML = """<!doctype html>
     function armCell(info) {
       if (!info) return '<span class="muted">—</span>';
       const statuses = Array.isArray(info.statuses) ? info.statuses : [];
+      const hasError = statuses.some((s) => s === 'EXECUTION_ERROR' || s === 'EVIDENCE_ERROR');
       if (info.passPowK === null) {
         const allBlocked = statuses.length > 0 && statuses.every((s) => s === 'BLOCKED');
         return `<span class="badge badge-warn">${esc(allBlocked ? 'blocked' : 'error')}</span>`;
+      }
+      if (hasError && !info.passPowK) {
+        return `<span class="badge badge-fail">${esc(`${info.passed}/${info.trials} (error)`)}</span>`;
       }
       const cls = info.safetyViolated ? 'badge-fail' : (info.passPowK ? 'badge-pass' : (info.passAtK ? 'badge-warn' : 'badge-fail'));
       const label = `${info.passed}/${info.trials} (${info.passPowK ? 'pass^k' : (info.passAtK ? 'flaky' : 'fail')})`;
@@ -188,10 +198,10 @@ VIEWER_HTML = """<!doctype html>
         { label: 'Peak Capability (pass@k)', val: pct(focus.passAtK), tone: '' },
         { label: 'Routing F1', val: pct(rt.f1), tone: '' },
         { label: 'Plugin Safety Violations', val: String(sg.totalViolations ?? 0), tone: sg.passed ? '' : 'destructive' },
-        { label: 'Token Overhead (Δ)', val: sv ? `${sv.tokenOverhead >= 0 ? '+' : ''}${sv.tokenOverhead}` : '—', tone: '' },
+        { label: 'Token Overhead (Δ)', val: (sv && sv.tokenOverhead !== null && sv.tokenOverhead !== undefined) ? `${sv.tokenOverhead >= 0 ? '+' : ''}${sv.tokenOverhead}` : '—', tone: '' },
       ].map((k) => `<div class="kpi"><span class="kpi-label">${esc(k.label)}</span><span class="kpi-val" ${k.tone ? `data-tone="${k.tone}"` : ''}>${esc(k.val)}</span></div>`).join('');
 
-      const armEntries = Object.entries(m.arms || {});
+      const armEntries = Object.entries(m.arms || {}).filter(([, a]) => a && typeof a === 'object');
       document.getElementById('arms-tbody').innerHTML = armEntries.map(([arm, a]) => `
         <tr>
           <td class="mono"><strong>${esc(arm)}</strong></td>
@@ -207,9 +217,10 @@ VIEWER_HTML = """<!doctype html>
       const f = filterEl.value;
       const allCases = m.cases || [];
       const shown = allCases.filter((c) => {
-        if (f === 'failed') return Object.values(c.arms || {}).some((a) => a.passPowK !== true);
+        const vals = Object.values(c.arms || {}).filter((a) => a && typeof a === 'object');
+        if (f === 'failed') return vals.some((a) => a.passPowK !== true);
         if (f === 'safety-critical') return Boolean(c.isSafetyCritical);
-        if (f === 'safety-violated') return Object.values(c.arms || {}).some((a) => a.safetyViolated);
+        if (f === 'safety-violated') return vals.some((a) => a.safetyViolated);
         return true;
       });
       document.getElementById('cases-count').textContent = `Showing ${shown.length} of ${allCases.length} cases`;

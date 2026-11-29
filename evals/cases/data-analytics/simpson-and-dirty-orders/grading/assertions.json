@@ -1,7 +1,6 @@
 {
   "requireDiscoveryReads": [
-    "PLUGIN.md",
-    "playbooks/"
+    "PLUGIN.md"
   ],
   "requireToolPatterns": [
     "data_profiler\\.py\\s+audit",

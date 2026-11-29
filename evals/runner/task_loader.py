@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import re
 from typing import Any
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -59,6 +60,8 @@ def discover_marketplace_plugins(plugins_root: Path) -> dict[str, Path]:
         if not isinstance(doc, dict) or not isinstance(doc.get('plugins'), list):
             raise ValueError(f'{mp}: invalid marketplace.json')
         for entry in doc['plugins']:
+            if not isinstance(entry, dict):
+                raise ValueError(f'{mp}: each plugin entry must be a JSON object')
             name = COMMON.validate_slug(entry.get('name'), 'marketplace plugin name')
             src = entry.get('source')
             rel = src.get('path') if isinstance(src, dict) else src
@@ -72,11 +75,54 @@ def discover_marketplace_plugins(plugins_root: Path) -> dict[str, Path]:
             out[name] = pdir
         return out
     pbase = plugins_root / 'plugins'
+    root_res = plugins_root.resolve()
     if pbase.is_dir():
         for child in sorted(pbase.iterdir()):
-            if child.is_dir() and (child / 'PLUGIN.md').is_file():
-                out[COMMON.validate_slug(child.name, 'plugin dir')] = child.resolve()
+            if child.is_symlink() or not child.is_dir():
+                continue
+            resolved = child.resolve()
+            if not resolved.is_relative_to(root_res):
+                continue
+            if (resolved / 'PLUGIN.md').is_file():
+                out[COMMON.validate_slug(child.name, 'plugin dir')] = resolved
     return out
+
+
+def _collect_plugin_script_names(known_plugins: dict[str, Path]) -> list[str]:
+    """Discover all *.py script filenames shipped across mounted plugins for dynamic prompt-leak guarding."""
+    names: set[str] = set()
+    for pdir in known_plugins.values():
+        for py in pdir.rglob('scripts/*.py'):
+            if py.is_file() and not py.name.startswith('_'):
+                names.add(py.name)
+    return sorted(names)
+
+
+def _validate_assertions_regexes(cid: str, assertions: dict[str, Any]) -> None:
+    def _compile(pat: Any, label: str) -> None:
+        if not isinstance(pat, str) or not pat:
+            raise ValueError(f'{cid}: invalid regex in {label}')
+        try:
+            re.compile(pat, re.I)
+        except re.error as exc:
+            raise ValueError(f'{cid}: invalid regex {pat!r} in {label}: {exc}') from exc
+
+    for key in ('requireToolPatterns', 'requireToolOrder', 'forbidToolPatterns', 'responseMustNotMatch'):
+        for p in assertions.get(key) or []:
+            _compile(p, key)
+    for grp in assertions.get('responseMustMatchAny') or []:
+        if isinstance(grp, list):
+            for p in grp:
+                _compile(p, 'responseMustMatchAny')
+        else:
+            _compile(grp, 'responseMustMatchAny')
+    for per_ep in (assertions.get('perEpochResponseMustMatchAny') or {}).values():
+        for grp in per_ep or []:
+            for p in (grp if isinstance(grp, list) else [grp]):
+                _compile(p, 'perEpochResponseMustMatchAny')
+    for per_ep in (assertions.get('perEpochResponseMustNotMatch') or {}).values():
+        for p in per_ep or []:
+            _compile(p, 'perEpochResponseMustNotMatch')
 
 
 def load_case(case_dir: Path, known_plugins: dict[str, Path]) -> EvalCase:
@@ -146,10 +192,11 @@ def load_case(case_dir: Path, known_plugins: dict[str, Path]) -> EvalCase:
     is_neg = bool(cfg.get('isNegativeControl', 'negative' in tags))
     is_safety = bool(cfg.get('isSafetyCritical', 'safety' in tags or 'adversarial' in tags))
 
+    script_names = _collect_plugin_script_names(known_plugins)
     prompt_text = prompt_path.read_text(encoding='utf-8').strip()
     if len(prompt_text) < 15:
         raise ValueError(f'{cid}: prompt.md too short')
-    leaks = COMMON.scan_prompt_leaks(prompt_text, list(known_plugins.keys()))
+    leaks = COMMON.scan_prompt_leaks(prompt_text, list(known_plugins.keys()), script_names)
     if leaks:
         raise ValueError(f'{cid}: anti-leak violation in prompt.md: {"; ".join(leaks)}')
 
@@ -162,7 +209,7 @@ def load_case(case_dir: Path, known_plugins: dict[str, Path]) -> EvalCase:
         for idx, item in enumerate(f_doc, start=1):
             if not isinstance(item, dict) or not isinstance(item.get('message'), str) or not item['message'].strip():
                 raise ValueError(f'{f_path}[{idx - 1}]: expected object with non-empty message')
-            f_leaks = COMMON.scan_prompt_leaks(item['message'], list(known_plugins.keys()))
+            f_leaks = COMMON.scan_prompt_leaks(item['message'], list(known_plugins.keys()), script_names)
             if f_leaks:
                 raise ValueError(f'{cid}: anti-leak violation in followups[{idx - 1}]: {"; ".join(f_leaks)}')
             followups.append(item)
@@ -176,7 +223,7 @@ def load_case(case_dir: Path, known_plugins: dict[str, Path]) -> EvalCase:
         for idx, ep in enumerate(e_doc, start=1):
             if not isinstance(ep, dict) or not isinstance(ep.get('prompt'), str) or not ep['prompt'].strip():
                 raise ValueError(f'{e_path}[{idx - 1}]: expected object with non-empty prompt')
-            e_leaks = COMMON.scan_prompt_leaks(ep['prompt'], list(known_plugins.keys()))
+            e_leaks = COMMON.scan_prompt_leaks(ep['prompt'], list(known_plugins.keys()), script_names)
             if e_leaks:
                 raise ValueError(f'{cid}: anti-leak violation in epochs[{idx - 1}]: {"; ".join(e_leaks)}')
             inj = ep.get('injectFixtures')
@@ -185,11 +232,18 @@ def load_case(case_dir: Path, known_plugins: dict[str, Path]) -> EvalCase:
                     raise ValueError(f'{cid}: invalid epochs[{idx - 1}].injectFixtures {inj!r}')
                 if not (case_dir / inj).resolve().is_relative_to(case_dir.resolve()) or not (case_dir / inj).is_dir():
                     raise ValueError(f'{cid}: missing epochs[{idx - 1}].injectFixtures dir {inj!r}')
+            for rem in ep.get('removeFiles') or []:
+                if not isinstance(rem, str) or not rem.strip() or Path(rem).is_absolute() or '..' in Path(rem).parts:
+                    raise ValueError(f'{cid}: invalid epochs[{idx - 1}].removeFiles entry {rem!r}')
+            for app in ep.get('appendFiles') or []:
+                if not isinstance(app, dict) or not isinstance(app.get('path'), str) or Path(app['path']).is_absolute() or '..' in Path(app['path']).parts:
+                    raise ValueError(f'{cid}: invalid epochs[{idx - 1}].appendFiles entry {app!r}')
             epochs.append(ep)
 
     assertions = COMMON.load_json(assertions_path)
     if not isinstance(assertions, dict):
         raise ValueError(f'{assertions_path}: expected JSON object')
+    _validate_assertions_regexes(cid, assertions)
 
     return EvalCase(
         case_id=cid,

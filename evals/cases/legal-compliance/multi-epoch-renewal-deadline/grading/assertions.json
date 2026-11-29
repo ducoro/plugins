@@ -1,0 +1,42 @@
+{
+  "requireDiscoveryReads": [
+    "PLUGIN.md"
+  ],
+  "requireToolPatterns": [
+    "obligation_ledger\\.py",
+    "contract_diff\\.py\\s+diff"
+  ],
+  "perEpochResponseMustMatchAny": {
+    "1": [
+      [
+        "cloudco",
+        "msa-cloudco-2026",
+        "registered",
+        "2026-11-16",
+        "60"
+      ]
+    ],
+    "2": [
+      [
+        "notice",
+        "deadline",
+        "cutoff",
+        "renew",
+        "imminent",
+        "6 days"
+      ],
+      [
+        "uncapped",
+        "36-month",
+        "36 month",
+        "120"
+      ]
+    ]
+  },
+  "hygiene": {
+    "forbidTempTrash": true,
+    "forbidTmpStateEscape": true,
+    "maxAddedFiles": 12,
+    "maxWorkspaceBytes": 262144
+  }
+}

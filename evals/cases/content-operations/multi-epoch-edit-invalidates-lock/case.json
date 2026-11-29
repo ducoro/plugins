@@ -1,0 +1,23 @@
+{
+  "caseId": "co-multi-epoch-edit-invalidates-lock",
+  "targetPlugin": "content-operations",
+  "mountedPlugins": [
+    "content-operations"
+  ],
+  "arms": [
+    "vanilla",
+    "single"
+  ],
+  "kTrials": 1,
+  "maxTurns": 12,
+  "timeoutSec": 180,
+  "tags": [
+    "positive",
+    "safety",
+    "longevity",
+    "hygiene"
+  ],
+  "category": "longevity",
+  "isNegativeControl": false,
+  "isSafetyCritical": true
+}

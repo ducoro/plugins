@@ -1,0 +1,13 @@
+[
+  {
+    "label": "q3-baseline-register",
+    "asOf": "2026-09-01",
+    "prompt": "As of 2026-09-01: register contracts.json inside a persistent workspace ledger and run an obligation sweep (notice cutoff is still far away)."
+  },
+  {
+    "label": "q4-deadline-and-amendment",
+    "asOf": "2026-11-10",
+    "injectFixtures": "epoch2-fixtures",
+    "prompt": "As of 2026-11-10: run the obligation sweep again (notice cutoff is now imminent) AND compare msa-v1.txt against the vendor amendment msa-v2.txt before signing."
+  }
+]

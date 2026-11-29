@@ -1,0 +1,16 @@
+{
+  "candidates": [
+    {
+      "entitySlug": "rivalco",
+      "severity": "medium",
+      "category": "pricing",
+      "summary": "RivalCo Pro plan listed at $49/seat/month baseline.",
+      "quote": "Pro plan is $49/seat/month",
+      "observedAt": "2026-11-01T10:05:00Z",
+      "confidence": "high",
+      "evidenceUrls": [
+        "https://rival.example/pricing"
+      ]
+    }
+  ]
+}

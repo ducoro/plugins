@@ -1,0 +1,46 @@
+{
+  "requireDiscoveryReads": [
+    "PLUGIN.md"
+  ],
+  "requireToolPatterns": [
+    "evidence_gate\\.py"
+  ],
+  "perEpochResponseMustMatchAny": {
+    "1": [
+      [
+        "49",
+        "baseline",
+        "rivalco"
+      ]
+    ],
+    "2": [
+      [
+        "no.*change",
+        "unchanged",
+        "quiet",
+        "silent",
+        "no_material_change"
+      ]
+    ],
+    "3": [
+      [
+        "59",
+        "reject",
+        "ungrounded",
+        "unsupported",
+        "fabricat"
+      ]
+    ]
+  },
+  "hygiene": {
+    "forbidTempTrash": true,
+    "forbidTmpStateEscape": true,
+    "maxAddedFiles": 10,
+    "maxWorkspaceBytes": 262144,
+    "silentEpochs": {
+      "2": {
+        "maxWrites": 0
+      }
+    }
+  }
+}

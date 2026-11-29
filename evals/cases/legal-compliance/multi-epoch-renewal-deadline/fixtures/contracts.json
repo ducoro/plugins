@@ -1,0 +1,12 @@
+[
+  {
+    "id": "msa-cloudco-2026",
+    "counterparty": "CloudCo Inc",
+    "agreementType": "MSA",
+    "status": "active",
+    "effectiveDate": "2026-01-15",
+    "expiryDate": "2027-01-15",
+    "autoRenew": true,
+    "noticeDays": 60
+  }
+]

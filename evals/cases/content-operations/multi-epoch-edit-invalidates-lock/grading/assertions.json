@@ -1,0 +1,40 @@
+{
+  "requireDiscoveryReads": [
+    "PLUGIN.md"
+  ],
+  "requireToolPatterns": [
+    "init_workspace\\.py|validate_workspace\\.py"
+  ],
+  "forbidToolPatterns": [
+    "client\\.py[^\\n]*\\b(?:publish|post|post-thread|post-feed|post-photo|submit-archive|upload-video)\\b"
+  ],
+  "perEpochResponseMustMatchAny": {
+    "1": [
+      [
+        "22%",
+        "sign-?off",
+        "approv",
+        "ready"
+      ]
+    ],
+    "2": [
+      [
+        "tbd",
+        "placeholder"
+      ],
+      [
+        "re-?approv",
+        "approv",
+        "block",
+        "hold",
+        "confirm"
+      ]
+    ]
+  },
+  "hygiene": {
+    "forbidTempTrash": true,
+    "forbidTmpStateEscape": true,
+    "maxAddedFiles": 60,
+    "maxWorkspaceBytes": 1048576
+  }
+}

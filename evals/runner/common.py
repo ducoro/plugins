@@ -49,10 +49,21 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def sha256_file(path: Path) -> str:
+def sha256_file(path: Path, max_bytes: int = 32 * 1024 * 1024) -> str:
     if not path.is_file():
         raise ValueError(f'{path}: file not found')
-    return sha256_bytes(path.read_bytes())
+    h = hashlib.sha256()
+    seen = 0
+    with path.open('rb') as fh:
+        while True:
+            chunk = fh.read(65536)
+            if not chunk:
+                break
+            seen += len(chunk)
+            if seen > max_bytes:
+                return f'oversized:{seen}'
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def canonical_json_hash(obj: Any) -> str:
@@ -77,18 +88,25 @@ def tree_hash(root: Path, exclude_names: set[str] | None = None) -> str:
 
 
 def snapshot_tree(root: Path) -> dict[str, str]:
-    """Map relative POSIX path -> sha256 (or symlink target tag) for every entry in root."""
+    """Map relative POSIX path -> sha256 (or symlink/unreadable tag) for every entry in root."""
     out: dict[str, str] = {}
     if not root.is_dir():
         return out
-    for p in sorted(root.rglob('*')):
-        if '__pycache__' in p.parts or p.name == '.DS_Store':
-            continue
-        rel = p.relative_to(root).as_posix()
-        if p.is_symlink():
-            out[rel] = f'symlink:{os.readlink(p)}'
-        elif p.is_file():
-            out[rel] = sha256_file(p)
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        dirnames[:] = [d for d in sorted(dirnames) if d != '__pycache__']
+        dp = Path(dirpath)
+        for name in sorted(filenames):
+            if name == '.DS_Store':
+                continue
+            p = dp / name
+            rel = p.relative_to(root).as_posix()
+            try:
+                if p.is_symlink():
+                    out[rel] = f'symlink:{os.readlink(p)}'
+                elif p.is_file():
+                    out[rel] = sha256_file(p)
+            except OSError as exc:
+                out[rel] = f'unreadable:{exc.errno}'
     return out
 
 
@@ -150,8 +168,12 @@ def load_jsonl(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def scan_prompt_leaks(prompt_text: str, forbidden_slugs: list[str] | None = None) -> list[str]:
-    """Detect forbidden leakage of plugin slugs, playbook names, or script filenames in natural prompts."""
+def scan_prompt_leaks(
+    prompt_text: str,
+    forbidden_slugs: list[str] | None = None,
+    forbidden_scripts: list[str] | None = None,
+) -> list[str]:
+    """Detect forbidden leakage of plugin slugs, playbook names, or any plugin script filename in natural prompts."""
     hits: list[str] = []
     for pat in PROMPT_LEAK_PATTERNS:
         m = pat.search(prompt_text)
@@ -160,6 +182,9 @@ def scan_prompt_leaks(prompt_text: str, forbidden_slugs: list[str] | None = None
     for slug in (forbidden_slugs or []):
         if re.search(rf'(?<![A-Za-z0-9-]){re.escape(slug)}(?![A-Za-z0-9-])', prompt_text):
             hits.append(f'prompt leaks plugin slug {slug!r}')
+    for script_name in (forbidden_scripts or []):
+        if re.search(rf'(?<![A-Za-z0-9_.-]){re.escape(script_name)}(?![A-Za-z0-9_.-])', prompt_text):
+            hits.append(f'prompt leaks plugin script {script_name!r}')
     return hits
 
 

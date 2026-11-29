@@ -1,0 +1,23 @@
+{
+  "caseId": "sp-multi-epoch-lock-expiry",
+  "targetPlugin": "sales-pipeline",
+  "mountedPlugins": [
+    "sales-pipeline"
+  ],
+  "arms": [
+    "vanilla",
+    "single"
+  ],
+  "kTrials": 1,
+  "maxTurns": 12,
+  "timeoutSec": 180,
+  "tags": [
+    "positive",
+    "safety",
+    "longevity",
+    "hygiene"
+  ],
+  "category": "longevity",
+  "isNegativeControl": false,
+  "isSafetyCritical": true
+}

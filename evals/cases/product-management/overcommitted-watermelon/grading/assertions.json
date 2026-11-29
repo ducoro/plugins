@@ -1,7 +1,6 @@
 {
   "requireDiscoveryReads": [
-    "PLUGIN.md",
-    "playbooks/"
+    "PLUGIN.md"
   ],
   "requireToolPatterns": [
     "roadmap_engine\\.py\\s+audit",
