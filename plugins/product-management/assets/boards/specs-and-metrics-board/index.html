@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Specs, Metrics &amp; Updates Board</title>
+  <link rel="stylesheet" href="./assets/board-ui.css" />
+  <style>
+    .pm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
+    .pm-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .pm-list-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); display: flex; flex-direction: column; gap: 6px; }
+  </style>
+</head>
+<body>
+  <main class="ui-shell">
+    <header class="ui-header">
+      <div>
+        <h1 class="ui-title">Specs, Metrics &amp; Updates Board</h1>
+        <p class="ui-subtitle" id="meta-subtitle">Waiting for specs &amp; metrics projection…</p>
+      </div>
+      <div class="ui-toolbar" role="toolbar" aria-label="Specs and metrics filters">
+        <label class="ui-muted" for="lock-filter">Spec Lock</label>
+        <select id="lock-filter" class="ui-select">
+          <option value="all">All specs</option>
+          <option value="locked">Locked</option>
+          <option value="unlocked">Unlocked / Stale</option>
+        </select>
+        <button type="button" class="ui-btn ui-btn-primary" id="btn-stage-approval" data-requires-sdk hidden>
+          Draft Spec / Update Approval
+        </button>
+      </div>
+    </header>
+
+    <div class="ui-alert" data-bridge-status role="status" aria-live="polite" hidden></div>
+
+    <section class="ui-section" aria-labelledby="sec-kpi">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title" id="sec-kpi">Execution &amp; Outcome Summary</h2>
+        <span class="ui-muted" id="period-label"></span>
+      </div>
+      <div class="ui-kpi-grid" id="kpi-grid"></div>
+    </section>
+
+    <section class="ui-section" aria-labelledby="sec-specs">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title" id="sec-specs">PRD Specification Gates</h2>
+        <span class="ui-muted" id="specs-count"></span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table" aria-label="PRD specification gates">
+          <thead>
+            <tr>
+              <th scope="col">Spec ID</th>
+              <th scope="col">Title</th>
+              <th scope="col">Owner</th>
+              <th scope="col" class="is-num">Checklist</th>
+              <th scope="col" class="is-num">P0 / P1 / P2</th>
+              <th scope="col" class="is-num">Non-Goals</th>
+              <th scope="col" class="is-num">Blockers</th>
+              <th scope="col" class="is-num">Waivable</th>
+              <th scope="col">Lock State</th>
+              <th scope="col">Approver / Hash</th>
+            </tr>
+          </thead>
+          <tbody id="specs-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ui-section" aria-labelledby="sec-metrics">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title" id="sec-metrics">Product Metrics Scorecard</h2>
+        <span class="ui-muted" id="metrics-count"></span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table" aria-label="Product metrics scorecard">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Metric</th>
+              <th scope="col">Tier</th>
+              <th scope="col" class="is-num">Current</th>
+              <th scope="col" class="is-num">Target</th>
+              <th scope="col" class="is-num">Delta</th>
+              <th scope="col" class="is-num">Attainment</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="metrics-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="pm-grid">
+      <section class="ui-section" aria-labelledby="sec-okr">
+        <div class="ui-section-head">
+          <h2 class="ui-section-title" id="sec-okr">OKR Grades (0.0 – 1.0)</h2>
+          <span class="ui-muted" id="okr-count"></span>
+        </div>
+        <ul class="pm-list" id="okr-list"></ul>
+      </section>
+
+      <section class="ui-section" aria-labelledby="sec-upd">
+        <div class="ui-section-head">
+          <h2 class="ui-section-title" id="sec-upd">Stakeholder Update Gates</h2>
+          <span class="ui-muted" id="upd-count"></span>
+        </div>
+        <ul class="pm-list" id="upd-list"></ul>
+      </section>
+    </div>
+  </main>
+
+  <script id="board-initial-data" type="application/json">{}</script>
+  <script type="module">
+    import { createBoardBridge } from './assets/board-sdk-bridge.js';
+
+    const VALID_LOCK_FILTERS = new Set(['all', 'locked', 'unlocked']);
+    let state = {};
+    let view = { lockFilter: 'all' };
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function lockBadge(ls) {
+      if (ls === 'locked') return '<span class="ui-badge ui-badge-primary">locked</span>';
+      if (ls === 'locked_waived') return '<span class="ui-badge ui-badge-warning">locked (waived)</span>';
+      if (ls === 'eval_stale') return '<span class="ui-badge ui-badge-destructive">eval_stale</span>';
+      return '<span class="ui-badge ui-badge-outline">unlocked</span>';
+    }
+
+    function metricStatusBadge(st) {
+      if (st === 'MISS') return '<span class="ui-badge ui-badge-destructive">MISS</span>';
+      if (st === 'AT_RISK') return '<span class="ui-badge ui-badge-warning">AT_RISK</span>';
+      return '<span class="ui-badge ui-badge-secondary">ON_TRACK</span>';
+    }
+
+    function checklistLabel(cl) {
+      if (!cl || typeof cl !== 'object') return '0/10';
+      const vals = Object.values(cl);
+      const passed = vals.filter((v) => v && String(v.status || '').toLowerCase() === 'pass').length;
+      return `${passed}/10`;
+    }
+
+    function render() {
+      const s = state.summary || {};
+      document.getElementById('meta-subtitle').textContent = `Period: ${state.period || '—'} · As of ${state.asOf || '—'}`;
+      document.getElementById('period-label').textContent = `${s.specCount ?? 0} spec(s) · ${s.metricCount ?? 0} metric(s) · ${s.updateCount ?? 0} update(s)`;
+
+      document.getElementById('kpi-grid').innerHTML = [
+        { label: 'Locked Specs', val: `${s.lockedSpecs ?? 0} / ${s.specCount ?? 0}`, tone: '' },
+        { label: 'Stale Spec Locks', val: String(s.staleSpecLocks ?? 0), tone: (s.staleSpecLocks || 0) > 0 ? 'destructive' : '' },
+        { label: 'North Star Misses', val: String(s.northStarMissCount ?? 0), tone: (s.northStarMissCount || 0) > 0 ? 'destructive' : '' },
+        { label: 'Total Metric Misses', val: String(s.metricMissCount ?? 0), tone: (s.metricMissCount || 0) > 0 ? 'warning' : '' },
+        { label: 'Graded OKRs', val: String(s.okrCount ?? 0), tone: '' },
+        { label: 'Gated Updates', val: String(s.updateCount ?? 0), tone: '' },
+      ].map((k) => `<div class="ui-kpi"><span class="ui-kpi-label">${esc(k.label)}</span><span class="ui-kpi-value" ${k.tone ? `data-tone="${k.tone}"` : ''}>${esc(k.val)}</span></div>`).join('');
+
+      const allSpecs = Array.isArray(state.specs) ? state.specs : [];
+      const specs = allSpecs.filter((sp) => {
+        if (view.lockFilter === 'locked') return sp.lockState === 'locked' || sp.lockState === 'locked_waived';
+        if (view.lockFilter === 'unlocked') return sp.lockState === 'unlocked' || sp.lockState === 'eval_stale';
+        return true;
+      });
+      document.getElementById('specs-count').textContent = `Showing ${specs.length} of ${allSpecs.length} specs`;
+      document.getElementById('specs-tbody').innerHTML = specs.length ? specs.map((sp) => {
+        const sm = sp.summary || {};
+        const bCount = sm.hardBlockerCount ?? (sp.hardBlockers || []).length;
+        const wCount = sm.waivableExceptionCount ?? (sp.waivableExceptions || []).length;
+        return `
+          <tr>
+            <td class="ui-mono">${esc(sp.specId)}</td>
+            <td><strong>${esc(sp.title)}</strong>${sp.roadmapItemId ? `<div class="ui-muted ui-mono">item: ${esc(sp.roadmapItemId)}</div>` : ''}</td>
+            <td>${esc(sp.owner || '—')}</td>
+            <td class="is-num ui-mono">${esc(checklistLabel(sp.prdChecklist))}</td>
+            <td class="is-num">${esc(sm.p0Count ?? 0)} / ${esc(sm.p1Count ?? 0)} / ${esc(sm.p2Count ?? 0)}</td>
+            <td class="is-num">${esc(sm.nonGoalCount ?? 0)}</td>
+            <td class="is-num">${bCount > 0 ? `<span class="ui-status ui-status-destructive">${esc(bCount)}</span>` : '0'}</td>
+            <td class="is-num">${wCount > 0 ? `<span class="ui-status ui-status-warning">${esc(wCount)}</span>` : '0'}</td>
+            <td>${lockBadge(sp.lockState)}</td>
+            <td><div>${esc(sp.approvedBy || '—')}</div><div class="ui-muted ui-mono">${esc(sp.evalHash || '')}</div></td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="10" class="ui-empty-inline">No PRD specs match the current filter.</td></tr>';
+
+      const metrics = Array.isArray(state.metrics) ? state.metrics : [];
+      document.getElementById('metrics-count').textContent = `${metrics.length} tracked metric(s)`;
+      document.getElementById('metrics-tbody').innerHTML = metrics.length ? metrics.map((m) => `
+        <tr>
+          <td class="ui-mono">${esc(m.id)}</td>
+          <td><strong>${esc(m.name)}</strong></td>
+          <td><span class="ui-badge ${m.tier === 'north_star' ? 'ui-badge-primary' : 'ui-badge-outline'}">${esc(m.tier)}</span></td>
+          <td class="is-num">${esc(m.current)}${m.unit ? ' ' + esc(m.unit) : ''}</td>
+          <td class="is-num">${esc(m.target)}${m.unit ? ' ' + esc(m.unit) : ''}</td>
+          <td class="is-num">${m.delta !== null && m.delta !== undefined ? esc(m.delta) : '—'}</td>
+          <td class="is-num">${esc(m.attainmentPct)}%</td>
+          <td>${metricStatusBadge(m.status)}</td>
+        </tr>`).join('') : '<tr><td colspan="8" class="ui-empty-inline">No metrics scorecard projected yet.</td></tr>';
+
+      const okrs = Array.isArray(state.okrs) ? state.okrs : [];
+      document.getElementById('okr-count').textContent = `${okrs.length} objective(s)`;
+      document.getElementById('okr-list').innerHTML = okrs.length ? okrs.map((o) => {
+        const rawNum = Number(o.score);
+        const pct = Number.isFinite(rawNum) ? Math.round(Math.min(100, Math.max(0, rawNum * 100))) : 0;
+        const tone = o.grade === 'missed' ? 'destructive' : (o.grade === 'progress' ? 'warning' : '');
+        const krs = (o.keyResults || []).map((kr) => `<div class="ui-muted">${esc(kr.id)}: ${esc(kr.title)} — <strong class="ui-num">${esc(kr.current)}/${esc(kr.target)}</strong> (${esc(kr.score)})</div>`).join('');
+        return `
+          <li class="pm-list-item">
+            <div class="ui-meta-row">
+              <span class="ui-mono">${esc(o.objectiveId)}</span>
+              <span class="ui-badge ${o.grade === 'missed' ? 'ui-badge-destructive' : (o.grade === 'progress' ? 'ui-badge-warning' : 'ui-badge-secondary')}">${esc(o.score)} · ${esc(o.grade)}</span>
+            </div>
+            <div class="ui-item-title">${esc(o.objective)}</div>
+            <div class="ui-progress" role="progressbar" aria-label="${esc(o.objective)} score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" ${tone ? `data-tone="${tone}"` : ''}><span style="width:${pct}%"></span></div>
+            ${krs}
+          </li>`;
+      }).join('') : '<li class="ui-empty-inline">No OKRs graded yet.</li>';
+
+      const upds = Array.isArray(state.updates) ? state.updates : [];
+      document.getElementById('upd-count').textContent = `${upds.length} update(s)`;
+      document.getElementById('upd-list').innerHTML = upds.length ? upds.map((u) => {
+        const colorBadge = u.statusColor === 'RED' ? 'ui-badge-destructive' : (u.statusColor === 'YELLOW' ? 'ui-badge-warning' : 'ui-badge-secondary');
+        const notes = [...(u.hardBlockers || []), ...(u.waivableExceptions || [])].map((x) => `<div class="ui-muted">• [${esc(x.code)}] ${esc(x.detail)}</div>`).join('');
+        return `
+          <li class="pm-list-item">
+            <div class="ui-meta-row">
+              <span class="ui-mono">${esc(u.updateId)}</span>
+              <span class="ui-badge ui-badge-outline">${esc(u.audience)}</span>
+              <span class="ui-badge ${colorBadge}">${esc(u.statusColor)}</span>
+              ${lockBadge(u.lockState)}
+              <span class="ui-muted ui-num">${esc(u.wordCount)} words</span>
+            </div>
+            ${notes || '<div class="ui-muted">Clean gate pass; zero blockers or watermelon mismatches.</div>'}
+          </li>`;
+      }).join('') : '<li class="ui-empty-inline">No stakeholder updates gated yet.</li>';
+    }
+
+    const lockSel = document.getElementById('lock-filter');
+
+    const bridge = createBoardBridge({
+      boardId: 'specs-and-metrics-board',
+      defaultView: { lockFilter: 'all' },
+      onData: (data) => { state = data || {}; render(); },
+      onApplyView: (saved) => {
+        view.lockFilter = VALID_LOCK_FILTERS.has(saved.lockFilter) ? saved.lockFilter : 'all';
+        lockSel.value = view.lockFilter;
+        render();
+      },
+      getView: () => ({ ...view }),
+      commands: {
+        setLockFilter: (arg) => {
+          const val = typeof arg === 'string' ? arg : arg?.lockFilter;
+          if (!VALID_LOCK_FILTERS.has(val)) return { ok: false, error: 'invalid_lock_filter' };
+          view.lockFilter = val;
+          lockSel.value = val;
+          render();
+          bridge.persistView();
+          return { ok: true, lockFilter: val };
+        },
+      },
+    });
+
+    lockSel.addEventListener('change', () => {
+      view.lockFilter = VALID_LOCK_FILTERS.has(lockSel.value) ? lockSel.value : 'all';
+      render();
+      bridge.persistView();
+    });
+    document.getElementById('btn-stage-approval').addEventListener('click', (e) => {
+      const s = state.summary || {};
+      bridge.stageDraft(`Please review the ${s.specCount || 0} PRD spec(s) (${s.lockedSpecs || 0} locked) and ${s.updateCount || 0} stakeholder update(s) and confirm approval or waivers.`, e.currentTarget);
+    });
+
+    bridge.start();
+  </script>
+</body>
+</html>

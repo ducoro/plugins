@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Data Quality &amp; SQL Guard Board</title>
+  <link rel="stylesheet" href="./assets/board-ui.css" />
+  <style>
+    .da-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .da-list-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); display: flex; flex-direction: column; gap: 4px; }
+    .da-list-item[data-tone="destructive"] { background: var(--destructive-surface); border-color: var(--destructive-border); }
+    .da-list-item[data-tone="warning"] { background: var(--warning-surface); border-color: var(--warning-border); }
+  </style>
+</head>
+<body>
+  <main class="ui-shell">
+    <header class="ui-header">
+      <div>
+        <h1 class="ui-title">Data Quality &amp; SQL Guard Board</h1>
+        <p class="ui-subtitle" id="meta-subtitle">Waiting for data quality &amp; SQL projection…</p>
+      </div>
+      <div class="ui-toolbar" role="toolbar" aria-label="Column filters">
+        <label class="ui-muted" for="tier-filter">Completeness</label>
+        <select id="tier-filter" class="ui-select">
+          <option value="all">All columns</option>
+          <option value="attention">Incomplete / Sparse</option>
+          <option value="numeric">Numeric only</option>
+          <option value="date">Temporal only</option>
+        </select>
+        <button type="button" class="ui-btn ui-btn-primary" id="btn-stage-audit" data-requires-sdk hidden>
+          Draft Quality Review
+        </button>
+      </div>
+    </header>
+
+    <div class="ui-alert" data-bridge-status role="status" aria-live="polite" hidden></div>
+
+    <section class="ui-section" aria-labelledby="sec-kpi">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title" id="sec-kpi">Dataset &amp; SQL Health</h2>
+        <span class="ui-muted" id="sql-meta"></span>
+      </div>
+      <div class="ui-kpi-grid" id="kpi-grid"></div>
+    </section>
+
+    <section class="ui-section" aria-labelledby="sec-alerts" id="alerts-section" hidden>
+      <div class="ui-section-head">
+        <h2 class="ui-section-title" id="sec-alerts">Active Profile &amp; SQL Findings</h2>
+        <span class="ui-muted" id="alerts-count"></span>
+      </div>
+      <ul class="da-list" id="alerts-list"></ul>
+    </section>
+
+    <section class="ui-section" aria-labelledby="sec-cols">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title" id="sec-cols">Column Profile Matrix</h2>
+        <span class="ui-muted" id="cols-count"></span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table" aria-label="Column profile matrix">
+          <thead>
+            <tr>
+              <th scope="col">Column</th>
+              <th scope="col">Type</th>
+              <th scope="col">Tier</th>
+              <th scope="col" class="is-num">Completeness</th>
+              <th scope="col" class="is-num">Nulls</th>
+              <th scope="col" class="is-num">Distinct</th>
+              <th scope="col">Distribution / Range</th>
+            </tr>
+          </thead>
+          <tbody id="cols-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ui-section" aria-labelledby="sec-sem">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title" id="sec-sem">Semantic Context Tables</h2>
+        <span class="ui-muted" id="sem-count"></span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table" aria-label="Semantic context tables">
+          <thead>
+            <tr>
+              <th scope="col">Table</th>
+              <th scope="col">Primary Key</th>
+              <th scope="col">Date Column</th>
+              <th scope="col">Mandatory Filters</th>
+            </tr>
+          </thead>
+          <tbody id="sem-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script id="board-initial-data" type="application/json">{}</script>
+  <script type="module">
+    import { createBoardBridge } from './assets/board-sdk-bridge.js';
+
+    const VALID_TIERS = new Set(['all', 'attention', 'numeric', 'date']);
+    let state = {};
+    let view = { tier: 'all' };
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function tierBadge(t) {
+      if (t === 'sparse') return '<span class="ui-badge ui-badge-destructive">sparse</span>';
+      if (t === 'incomplete') return '<span class="ui-badge ui-badge-warning">incomplete</span>';
+      if (t === 'mostly_complete') return '<span class="ui-badge ui-badge-secondary">mostly_complete</span>';
+      return '<span class="ui-badge ui-badge-outline">complete</span>';
+    }
+
+    function distSummary(col) {
+      if (col.numeric) {
+        const n = col.numeric;
+        return `min ${n.min} · med ${n.median} · mean ${n.mean} · max ${n.max}${n.outlierCount ? ` · ${n.outlierCount} outlier(s)` : ''}`;
+      }
+      if (col.temporal) {
+        const tm = col.temporal;
+        return `${tm.minDate} → ${tm.maxDate} (${tm.distinctDays}d${tm.missingDays ? `, ${tm.missingDays} gap(s)` : ''}${tm.trailingIncomplete ? ', partial tail' : ''})`;
+      }
+      return '—';
+    }
+
+    function render() {
+      const s = state.summary || {};
+      document.getElementById('meta-subtitle').textContent =
+        `Dataset: ${state.dataset || '—'}${state.primaryKey ? ` (PK: ${state.primaryKey})` : ''} · As of ${state.asOf || '—'}`;
+      document.getElementById('sql-meta').textContent =
+        `SQL: ${state.sqlFile || '—'} · Dialect: ${state.dialect || '—'}`;
+
+      document.getElementById('kpi-grid').innerHTML = [
+        { label: 'Rows Profiled', val: String(s.rowCount ?? 0), tone: '' },
+        { label: 'Columns', val: String(s.columnCount ?? 0), tone: '' },
+        { label: 'Incomplete / Sparse Cols', val: String(s.incompleteColumnCount ?? 0), tone: (s.incompleteColumnCount || 0) > 0 ? 'warning' : '' },
+        { label: 'Profile Blockers', val: String(s.profileBlockers ?? 0), tone: (s.profileBlockers || 0) > 0 ? 'destructive' : '' },
+        { label: 'SQL Hard Blockers', val: String(s.sqlBlockers ?? 0), tone: (s.sqlBlockers || 0) > 0 ? 'destructive' : '' },
+        { label: 'SQL Warnings', val: String(s.sqlWarnings ?? 0), tone: (s.sqlWarnings || 0) > 0 ? 'warning' : '' },
+      ].map((k) => `<div class="ui-kpi"><span class="ui-kpi-label">${esc(k.label)}</span><span class="ui-kpi-value" ${k.tone ? `data-tone="${k.tone}"` : ''}>${esc(k.val)}</span></div>`).join('');
+
+      const hardItems = [
+        ...(state.profileBlockers || []).map((x) => ({ src: 'profile', ...x })),
+        ...(state.sqlBlockers || []).map((x) => ({ src: 'sql', ...x })),
+      ];
+      const warnItems = [
+        ...(state.profileWarnings || []).map((x) => ({ src: 'profile', ...x })),
+        ...(state.sqlWarnings || []).map((x) => ({ src: 'sql', ...x })),
+      ];
+      const alertsSec = document.getElementById('alerts-section');
+      const alertsList = document.getElementById('alerts-list');
+      if (hardItems.length || warnItems.length) {
+        alertsSec.hidden = false;
+        document.getElementById('alerts-count').textContent = `${hardItems.length} hard blocker(s) · ${warnItems.length} warning(s)`;
+        alertsList.innerHTML = [
+          ...hardItems.map((b) => `<li class="da-list-item" data-tone="destructive"><div class="ui-meta-row"><span class="ui-badge ui-badge-outline">${esc(b.src)}</span><span class="ui-badge ui-badge-destructive">${esc(b.code)}</span></div><div>${esc(b.detail)}</div></li>`),
+          ...warnItems.map((w) => `<li class="da-list-item" data-tone="warning"><div class="ui-meta-row"><span class="ui-badge ui-badge-outline">${esc(w.src)}</span><span class="ui-badge ui-badge-warning">${esc(w.code)}</span></div><div>${esc(w.detail)}</div></li>`),
+        ].join('');
+      } else {
+        alertsSec.hidden = true;
+        alertsList.innerHTML = '';
+      }
+
+      const allCols = Array.isArray(state.columns) ? state.columns : [];
+      const cols = allCols.filter((c) => {
+        if (view.tier === 'attention') return c.completenessTier === 'incomplete' || c.completenessTier === 'sparse';
+        if (view.tier === 'numeric') return c.type === 'numeric';
+        if (view.tier === 'date') return c.type === 'date';
+        return true;
+      });
+      document.getElementById('cols-count').textContent = `Showing ${cols.length} of ${allCols.length} columns`;
+      document.getElementById('cols-tbody').innerHTML = cols.length ? cols.map((c) => `
+        <tr>
+          <td class="ui-mono"><strong>${esc(c.name)}</strong></td>
+          <td><span class="ui-muted">${esc(c.type)}</span></td>
+          <td>${tierBadge(c.completenessTier)}</td>
+          <td class="is-num">${esc(c.completenessPct)}%</td>
+          <td class="is-num">${esc(c.nullCount)}</td>
+          <td class="is-num">${esc(c.distinctCount)}</td>
+          <td class="ui-muted ui-mono">${esc(distSummary(c))}</td>
+        </tr>`).join('') : '<tr><td colspan="7" class="ui-empty-inline">No columns match the current filter.</td></tr>';
+
+      const sem = Array.isArray(state.semanticTables) ? state.semanticTables : [];
+      document.getElementById('sem-count').textContent = `${sem.length} registered table(s)`;
+      document.getElementById('sem-tbody').innerHTML = sem.length ? sem.map((t) => `
+        <tr>
+          <td class="ui-mono"><strong>${esc(t.table)}</strong></td>
+          <td class="ui-mono">${esc(t.primaryKey || '—')}</td>
+          <td class="ui-mono">${esc(t.dateColumn || '—')}</td>
+          <td class="ui-mono">${esc((t.standardFilters || []).join(' AND ') || '—')}</td>
+        </tr>`).join('') : '<tr><td colspan="4" class="ui-empty-inline">No tables registered in semantic-context.json yet.</td></tr>';
+    }
+
+    const tierSel = document.getElementById('tier-filter');
+
+    const bridge = createBoardBridge({
+      boardId: 'data-quality-and-sql-board',
+      defaultView: { tier: 'all' },
+      onData: (data) => { state = data || {}; render(); },
+      onApplyView: (saved) => {
+        view.tier = VALID_TIERS.has(saved.tier) ? saved.tier : 'all';
+        tierSel.value = view.tier;
+        render();
+      },
+      getView: () => ({ ...view }),
+      commands: {
+        setColumnFilter: (arg) => {
+          const val = typeof arg === 'string' ? arg : arg?.tier;
+          if (!VALID_TIERS.has(val)) return { ok: false, error: 'invalid_tier' };
+          view.tier = val;
+          tierSel.value = val;
+          render();
+          bridge.persistView();
+          return { ok: true, tier: val };
+        },
+      },
+    });
+
+    tierSel.addEventListener('change', () => {
+      view.tier = VALID_TIERS.has(tierSel.value) ? tierSel.value : 'all';
+      render();
+      bridge.persistView();
+    });
+    document.getElementById('btn-stage-audit').addEventListener('click', (e) => {
+      const s = state.summary || {};
+      bridge.stageDraft(`Please review data quality for "${state.dataset || 'dataset'}" (${s.profileBlockers || 0} profile blocker(s), ${s.sqlBlockers || 0} SQL blocker(s)) and confirm next actions.`, e.currentTarget);
+    });
+
+    bridge.start();
+  </script>
+</body>
+</html>

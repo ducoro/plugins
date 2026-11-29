@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Roadmap &amp; Capacity Board</title>
+  <link rel="stylesheet" href="./assets/board-ui.css" />
+  <style>
+    .pm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
+    .pm-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .pm-list-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); display: flex; flex-direction: column; gap: 4px; }
+    .pm-list-item[data-tone="destructive"] { background: var(--destructive-surface); border-color: var(--destructive-border); }
+    .pm-list-item[data-tone="warning"] { background: var(--warning-surface); border-color: var(--warning-border); }
+  </style>
+</head>
+<body>
+  <main class="ui-shell">
+    <header class="ui-header">
+      <div>
+        <h1 class="ui-title">Roadmap &amp; Capacity Board</h1>
+        <p class="ui-subtitle" id="meta-subtitle">Waiting for roadmap audit projection…</p>
+      </div>
+      <div class="ui-toolbar" role="toolbar" aria-label="Roadmap filters">
+        <label class="ui-muted" for="horizon-filter">Horizon</label>
+        <select id="horizon-filter" class="ui-select">
+          <option value="all">All horizons</option>
+          <option value="now">Now</option>
+          <option value="next">Next</option>
+          <option value="later">Later</option>
+        </select>
+        <label class="ui-check-pill">
+          <input type="checkbox" id="risk-only" />
+          <span>At-risk / Blocked only</span>
+        </label>
+        <button type="button" class="ui-btn ui-btn-primary" id="btn-stage-review" data-requires-sdk hidden>
+          Draft Roadmap Review
+        </button>
+      </div>
+    </header>
+
+    <div class="ui-alert" data-bridge-status role="status" aria-live="polite" hidden></div>
+
+    <section class="ui-section" aria-labelledby="sec-kpi">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title" id="sec-kpi">Capacity &amp; Portfolio Mix</h2>
+        <span class="ui-muted" id="mix-summary"></span>
+      </div>
+      <div class="ui-kpi-grid" id="kpi-grid"></div>
+    </section>
+
+    <section class="ui-section" aria-labelledby="sec-alerts" id="alerts-section" hidden>
+      <div class="ui-section-head">
+        <h2 class="ui-section-title" id="sec-alerts">Capacity &amp; Dependency Alerts</h2>
+        <span class="ui-muted" id="alerts-count"></span>
+      </div>
+      <ul class="pm-list" id="alerts-list"></ul>
+    </section>
+
+    <section class="ui-section" aria-labelledby="sec-roadmap">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title" id="sec-roadmap">Prioritized Initiatives (RICE / ICE)</h2>
+        <span class="ui-muted" id="items-count"></span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table" aria-label="Prioritized roadmap initiatives">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Initiative</th>
+              <th scope="col">Horizon</th>
+              <th scope="col">Status</th>
+              <th scope="col">Category</th>
+              <th scope="col">Owner</th>
+              <th scope="col" class="is-num">Effort</th>
+              <th scope="col" class="is-num">RICE</th>
+              <th scope="col" class="is-num">ICE</th>
+              <th scope="col">Target</th>
+              <th scope="col">Deps</th>
+            </tr>
+          </thead>
+          <tbody id="roadmap-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="pm-grid">
+      <section class="ui-section" aria-labelledby="sec-cap">
+        <div class="ui-section-head">
+          <h2 class="ui-section-title" id="sec-cap">Team Capacity Breakdown</h2>
+          <span class="ui-muted" id="cap-count"></span>
+        </div>
+        <div class="ui-table-wrap">
+          <table class="ui-table" aria-label="Team capacity breakdown">
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col" class="is-num">Net Points</th>
+                <th scope="col">Notes</th>
+              </tr>
+            </thead>
+            <tbody id="cap-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="ui-section" aria-labelledby="sec-adr">
+        <div class="ui-section-head">
+          <h2 class="ui-section-title" id="sec-adr">Decision Log (ADRs)</h2>
+          <span class="ui-muted" id="adr-count"></span>
+        </div>
+        <ul class="pm-list" id="adr-list"></ul>
+      </section>
+    </div>
+  </main>
+
+  <script id="board-initial-data" type="application/json">{}</script>
+  <script type="module">
+    import { createBoardBridge } from './assets/board-sdk-bridge.js';
+
+    const VALID_HORIZONS = new Set(['all', 'now', 'next', 'later']);
+    let state = {};
+    let view = { horizon: 'all', riskOnly: false };
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function statusBadge(st) {
+      if (st === 'blocked') return '<span class="ui-badge ui-badge-destructive">blocked</span>';
+      if (st === 'at_risk') return '<span class="ui-badge ui-badge-warning">at_risk</span>';
+      if (st === 'in_progress') return '<span class="ui-badge ui-badge-primary">in_progress</span>';
+      return `<span class="ui-badge ui-badge-secondary">${esc(st || 'not_started')}</span>`;
+    }
+
+    function render() {
+      const s = state.summary || {};
+      const sub = document.getElementById('meta-subtitle');
+      const idText = state.roadmapId && state.roadmapId !== '—' ? `${state.roadmapId}${state.sprintName && state.sprintName !== '—' ? ' · ' + state.sprintName : ''}` : 'No roadmap audit projected yet';
+      sub.textContent = `${idText} · As of ${state.asOf || '—'}${state.noMaterialChange ? ' · No material change since prior snapshot' : ''}`;
+
+      const alloc = s.allocationPct || {};
+      document.getElementById('mix-summary').textContent =
+        `Mix: Feature ${alloc.feature ?? '0.00'}% · Tech Health ${alloc.tech_health ?? '0.00'}% · Unplanned ${alloc.unplanned ?? '0.00'}%`;
+
+      const maxLoad = Number(s.maxSprintLoadPct || 85);
+      const warnLoad = Number(s.warnSprintLoadPct || 80);
+      const hasLoad = s.loadPct !== null && s.loadPct !== undefined && s.loadPct !== '';
+      const loadNum = hasLoad ? Number(s.loadPct) : NaN;
+      const loadVal = hasLoad ? `${s.loadPct}%` : (Number(s.committedLoad || 0) > 0 && Number(s.netCapacity || 0) === 0 ? 'Over (0 cap)' : '—');
+      const loadTone = (!hasLoad && Number(s.committedLoad || 0) > 0 && Number(s.netCapacity || 0) === 0) || (Number.isFinite(loadNum) && loadNum > maxLoad)
+        ? 'destructive'
+        : (Number.isFinite(loadNum) && loadNum > warnLoad ? 'warning' : '');
+      const blockerTone = Number(s.blockerCount || 0) > 0 ? 'destructive' : '';
+      const warnTone = Number(s.warningCount || 0) > 0 ? 'warning' : '';
+
+      document.getElementById('kpi-grid').innerHTML = [
+        { label: 'Committed / Net Capacity', val: `${s.committedLoad ?? '0.00'} / ${s.netCapacity ?? '0.00'} pts`, tone: '' },
+        { label: `Sprint Load (cap ${maxLoad}%)`, val: loadVal, tone: loadTone },
+        { label: 'Active "Now" Items', val: `${s.nowActiveCount ?? 0} / ${s.totalItems ?? 0}`, tone: '' },
+        { label: 'Hard Blockers', val: String(s.blockerCount ?? 0), tone: blockerTone },
+        { label: 'Warnings', val: String(s.warningCount ?? 0), tone: warnTone },
+        { label: 'Recorded ADRs', val: String(s.adrCount ?? 0), tone: '' },
+      ].map((k) => `<div class="ui-kpi"><span class="ui-kpi-label">${esc(k.label)}</span><span class="ui-kpi-value" ${k.tone ? `data-tone="${k.tone}"` : ''}>${esc(k.val)}</span></div>`).join('');
+
+      const blockers = Array.isArray(state.blockers) ? state.blockers : [];
+      const warnings = Array.isArray(state.warnings) ? state.warnings : [];
+      const alertsSec = document.getElementById('alerts-section');
+      const alertsList = document.getElementById('alerts-list');
+      if (blockers.length || warnings.length) {
+        alertsSec.hidden = false;
+        document.getElementById('alerts-count').textContent = `${blockers.length} blocker(s) · ${warnings.length} warning(s)`;
+        alertsList.innerHTML = [
+          ...blockers.map((b) => `<li class="pm-list-item" data-tone="destructive"><div class="ui-meta-row"><span class="ui-badge ui-badge-destructive">${esc(b.code)}</span>${b.itemId ? `<span class="ui-mono">${esc(b.itemId)}</span>` : ''}</div><div>${esc(b.detail)}</div></li>`),
+          ...warnings.map((w) => `<li class="pm-list-item" data-tone="warning"><div class="ui-meta-row"><span class="ui-badge ui-badge-warning">${esc(w.code)}</span>${w.itemId ? `<span class="ui-mono">${esc(w.itemId)}</span>` : ''}</div><div>${esc(w.detail)}</div></li>`),
+        ].join('');
+      } else {
+        alertsSec.hidden = true;
+        alertsList.innerHTML = '';
+      }
+
+      const items = (Array.isArray(state.items) ? state.items : []).filter((it) => {
+        if (view.horizon !== 'all' && it.horizon !== view.horizon) return false;
+        if (view.riskOnly && it.status !== 'at_risk' && it.status !== 'blocked') return false;
+        return true;
+      });
+      document.getElementById('items-count').textContent = `Showing ${items.length} of ${(state.items || []).length} initiatives`;
+      const tbody = document.getElementById('roadmap-tbody');
+      tbody.innerHTML = items.length ? items.map((it) => `
+        <tr>
+          <td class="ui-mono">${esc(it.id)}</td>
+          <td><strong>${esc(it.title)}</strong></td>
+          <td><span class="ui-badge ui-badge-outline">${esc(it.horizon)}</span></td>
+          <td>${statusBadge(it.status)}</td>
+          <td><span class="ui-muted">${esc(it.category)}</span></td>
+          <td>${esc(it.owner || '—')}</td>
+          <td class="is-num">${esc(it.effort)}</td>
+          <td class="is-num">${esc(it.riceScore ?? '—')}</td>
+          <td class="is-num">${esc(it.iceScore ?? '—')}</td>
+          <td class="ui-mono">${esc(it.targetDate || '—')}</td>
+          <td class="ui-mono">${esc((it.dependencies || []).join(', ') || '—')}</td>
+        </tr>`).join('') : '<tr><td colspan="11" class="ui-empty-inline">No roadmap initiatives match the current filter.</td></tr>';
+
+      const cap = Array.isArray(state.capacityBreakdown) ? state.capacityBreakdown : [];
+      document.getElementById('cap-count').textContent = `${cap.length} contributor(s)`;
+      document.getElementById('cap-tbody').innerHTML = cap.length ? cap.map((c) => `
+        <tr>
+          <td>${esc(c.member)}</td>
+          <td class="is-num">${esc(c.netPoints)}</td>
+          <td class="ui-muted">${esc(c.notes || '—')}</td>
+        </tr>`).join('') : '<tr><td colspan="3" class="ui-empty-inline">No team capacity breakdown provided.</td></tr>';
+
+      const adrs = Array.isArray(state.adrs) ? [...state.adrs].reverse() : [];
+      document.getElementById('adr-count').textContent = `${adrs.length} recent record(s)`;
+      document.getElementById('adr-list').innerHTML = adrs.length ? adrs.map((a) => {
+        const alts = Array.isArray(a.alternativesConsidered) && a.alternativesConsidered.length
+          ? `<div class="ui-muted">Alternatives: ${esc(a.alternativesConsidered.join(' · '))}</div>` : '';
+        const sup = a.supersededBy ? `<span class="ui-badge ui-badge-outline">superseded by ${esc(a.supersededBy)}</span>` : '';
+        return `
+          <li class="pm-list-item">
+            <div class="ui-meta-row">
+              <span class="ui-mono">${esc(a.adrId)}</span>
+              <span class="ui-badge ${a.status === 'accepted' ? 'ui-badge-primary' : 'ui-badge-secondary'}">${esc(a.status)}</span>
+              ${sup}
+              <span class="ui-muted">${esc(a.owner)}</span>
+            </div>
+            <div class="ui-item-title">${esc(a.title)}</div>
+            <div class="ui-muted">${esc(a.decision)}</div>
+            ${alts}
+          </li>`;
+      }).join('') : '<li class="ui-empty-inline">No ADRs recorded yet.</li>';
+    }
+
+    const horizonSel = document.getElementById('horizon-filter');
+    const riskChk = document.getElementById('risk-only');
+
+    const bridge = createBoardBridge({
+      boardId: 'roadmap-and-capacity-board',
+      defaultView: { horizon: 'all', riskOnly: false },
+      onData: (data) => { state = data || {}; render(); },
+      onApplyView: (saved) => {
+        view.horizon = VALID_HORIZONS.has(saved.horizon) ? saved.horizon : 'all';
+        view.riskOnly = Boolean(saved.riskOnly);
+        horizonSel.value = view.horizon;
+        riskChk.checked = view.riskOnly;
+        render();
+      },
+      getView: () => ({ ...view }),
+      commands: {
+        setHorizon: (arg) => {
+          const h = typeof arg === 'string' ? arg : arg?.horizon;
+          if (!VALID_HORIZONS.has(h)) return { ok: false, error: 'invalid_horizon' };
+          view.horizon = h;
+          horizonSel.value = h;
+          render();
+          bridge.persistView();
+          return { ok: true, horizon: h };
+        },
+        toggleRiskOnly: (arg) => {
+          if (typeof arg === 'undefined') {
+            view.riskOnly = !view.riskOnly;
+          } else {
+            view.riskOnly = typeof arg === 'boolean' ? arg : Boolean(arg?.riskOnly);
+          }
+          riskChk.checked = view.riskOnly;
+          render();
+          bridge.persistView();
+          return { ok: true, riskOnly: view.riskOnly };
+        },
+      },
+    });
+
+    horizonSel.addEventListener('change', () => {
+      view.horizon = VALID_HORIZONS.has(horizonSel.value) ? horizonSel.value : 'all';
+      render();
+      bridge.persistView();
+    });
+    riskChk.addEventListener('change', () => {
+      view.riskOnly = riskChk.checked;
+      render();
+      bridge.persistView();
+    });
+    document.getElementById('btn-stage-review').addEventListener('click', (e) => {
+      const s = state.summary || {};
+      bridge.stageDraft(`Please review roadmap "${state.roadmapId || 'current'}" (load ${s.loadPct ?? '—'}%, ${s.blockerCount || 0} blocker(s)) and confirm scope or trade-offs.`, e.currentTarget);
+    });
+
+    bridge.start();
+  </script>
+</body>
+</html>

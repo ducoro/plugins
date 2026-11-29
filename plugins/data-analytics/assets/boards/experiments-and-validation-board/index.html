@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Experiments &amp; Validation Gate Board</title>
+  <link rel="stylesheet" href="./assets/board-ui.css" />
+  <style>
+    .da-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .da-list-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); display: flex; flex-direction: column; gap: 6px; }
+    .da-list-item[data-tone="destructive"] { background: var(--destructive-surface); border-color: var(--destructive-border); }
+    .da-list-item[data-tone="warning"] { background: var(--warning-surface); border-color: var(--warning-border); }
+    .da-kpi-text { font-size: 16px; line-height: 1.3; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <main class="ui-shell">
+    <header class="ui-header">
+      <div>
+        <h1 class="ui-title">Experiments &amp; Validation Gate Board</h1>
+        <p class="ui-subtitle" id="meta-subtitle">Waiting for statistical &amp; validation projection…</p>
+      </div>
+      <div class="ui-toolbar" role="toolbar" aria-label="Brief lock filters">
+        <label class="ui-muted" for="lock-filter">Delivery Lock</label>
+        <select id="lock-filter" class="ui-select">
+          <option value="all">All briefs</option>
+          <option value="locked">Locked</option>
+          <option value="unlocked">Unlocked / Stale</option>
+        </select>
+        <button type="button" class="ui-btn ui-btn-primary" id="btn-stage-lock" data-requires-sdk hidden>
+          Draft Delivery Sign-Off
+        </button>
+      </div>
+    </header>
+
+    <div class="ui-alert" data-bridge-status role="status" aria-live="polite" hidden></div>
+
+    <section class="ui-section" aria-labelledby="sec-kpi">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title" id="sec-kpi">Validation &amp; Statistical Readiness</h2>
+        <span class="ui-muted" id="stats-type-label"></span>
+      </div>
+      <div class="ui-kpi-grid" id="kpi-grid"></div>
+    </section>
+
+    <section class="ui-section" aria-labelledby="sec-stats">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title" id="sec-stats">Latest Statistical / Experiment Engine Output</h2>
+        <span class="ui-muted" id="stats-verdict-label"></span>
+      </div>
+      <div class="ui-card" id="stats-card"></div>
+    </section>
+
+    <section class="ui-section" aria-labelledby="sec-briefs">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title" id="sec-briefs">Executive Analysis Brief Locks</h2>
+        <span class="ui-muted" id="briefs-count"></span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table" aria-label="Executive analysis briefs">
+          <thead>
+            <tr>
+              <th scope="col">Brief ID</th>
+              <th scope="col">Title</th>
+              <th scope="col">Study Type</th>
+              <th scope="col" class="is-num">Reconciliations</th>
+              <th scope="col" class="is-num">Charts</th>
+              <th scope="col" class="is-num">Blockers</th>
+              <th scope="col" class="is-num">Waivable</th>
+              <th scope="col">Lock State</th>
+              <th scope="col">Approver / Hash</th>
+            </tr>
+          </thead>
+          <tbody id="briefs-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ui-section" aria-labelledby="sec-details">
+      <div class="ui-section-head">
+        <h2 class="ui-section-title" id="sec-details">Reconciliation &amp; Chart Integrity Checks</h2>
+        <span class="ui-muted" id="checks-count"></span>
+      </div>
+      <ul class="da-list" id="checks-list"></ul>
+    </section>
+  </main>
+
+  <script id="board-initial-data" type="application/json">{}</script>
+  <script type="module">
+    import { createBoardBridge } from './assets/board-sdk-bridge.js';
+
+    const VALID_FILTERS = new Set(['all', 'locked', 'unlocked']);
+    const VERDICT_LABELS = {
+      statistically_and_practically_significant: 'Significant (Practical)',
+      statistically_significant_but_trivial: 'Significant (Trivial)',
+      statistically_significant: 'Significant',
+      not_significant: 'Not Significant',
+      inconclusive_underpowered: 'Underpowered',
+      paradox: 'Simpson Paradox',
+      ok: 'Passed',
+      none: 'None',
+    };
+    const TYPE_LABELS = {
+      ab_proportion: 'A/B Proportion',
+      two_sample_mean: 'Welch Mean',
+      simpson_check: 'Simpson Check',
+      trend_anomalies: 'Trend Anomalies',
+      none: 'None',
+    };
+    let state = {};
+    let view = { lockFilter: 'all' };
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function lockBadge(ls) {
+      if (ls === 'locked') return '<span class="ui-badge ui-badge-primary">locked</span>';
+      if (ls === 'locked_waived') return '<span class="ui-badge ui-badge-warning">locked (waived)</span>';
+      if (ls === 'eval_stale') return '<span class="ui-badge ui-badge-destructive">eval_stale</span>';
+      return '<span class="ui-badge ui-badge-outline">unlocked</span>';
+    }
+
+    function renderStatsCard(st) {
+      if (!st || !st.analysisType) {
+        return '<div class="ui-empty-inline">No statistical or experiment report projected yet.</div>';
+      }
+      const blockers = (st.blockers || []).map((b) => `<li class="da-list-item" data-tone="destructive"><strong>${esc(b.code)}</strong><span>${esc(b.detail)}</span></li>`).join('');
+      const warnings = (st.warnings || []).map((w) => `<li class="da-list-item" data-tone="warning"><strong>${esc(w.code)}</strong><span>${esc(w.detail)}</span></li>`).join('');
+      let body = '';
+      if (st.analysisType === 'ab_proportion') {
+        const c = st.control || {}, t = st.treatment || {};
+        const ci = st.ciPp || st.ci95Pp || [];
+        const lvl = st.confidenceLevelPct ?? 95;
+        const bonf = Array.isArray(st.bonferroniCiPp) ? ` · Bonf CI [${esc(st.bonferroniCiPp[0])}, ${esc(st.bonferroniCiPp[1])}] pp` : '';
+        body = `
+          <div class="ui-meta-row" style="margin-bottom:10px;">
+            <span class="ui-badge ${st.statisticallySignificant ? 'ui-badge-primary' : 'ui-badge-secondary'}">${esc(VERDICT_LABELS[st.verdict] || st.verdict)}</span>
+            <span class="ui-mono">p = ${esc(st.pValue)} (adj α = ${esc(st.adjustedAlpha)})</span>
+            <span class="ui-mono">lift = ${esc(st.liftPp)} pp · ${esc(lvl)}% CI [${esc(ci[0])}, ${esc(ci[1])}] pp${bonf}</span>
+          </div>
+          <div class="ui-muted ui-mono">Control: ${esc(c.conversions)}/${esc(c.n)} (${esc(c.ratePct)}%) · Treatment: ${esc(t.conversions)}/${esc(t.n)} (${esc(t.ratePct)}%)</div>`;
+      } else if (st.analysisType === 'simpson_check') {
+        const agg = st.aggregate || {};
+        const segRows = (st.segments || []).map((sg) => `<tr><td>${esc(sg.segment)}</td><td class="is-num">${esc(sg.controlRatePct)}% (${esc(sg.controlN)})</td><td class="is-num">${esc(sg.treatmentRatePct)}% (${esc(sg.treatmentN)})</td><td class="is-num">${esc(sg.liftPp)} pp</td></tr>`).join('');
+        body = `
+          <div class="ui-meta-row" style="margin-bottom:10px;">
+            <span class="ui-badge ${st.simpsonsParadoxDetected ? 'ui-badge-destructive' : 'ui-badge-secondary'}">${st.simpsonsParadoxDetected ? 'SIMPSON PARADOX DETECTED' : 'No paradox reversal'}</span>
+            <span class="ui-mono">Aggregate lift: ${esc(agg.liftPp)} pp</span>
+          </div>
+          <table class="ui-table" aria-label="Simpson segment comparison"><thead><tr><th scope="col">Segment</th><th scope="col" class="is-num">Control</th><th scope="col" class="is-num">Treatment</th><th scope="col" class="is-num">Lift</th></tr></thead><tbody>${segRows}</tbody></table>`;
+      } else if (st.analysisType === 'two_sample_mean') {
+        body = `<div class="ui-meta-row"><span class="ui-badge ui-badge-secondary">${esc(VERDICT_LABELS[st.verdict] || st.verdict)}</span><span class="ui-mono">meanDiff=${esc(st.meanDiff)} · t=${esc(st.tStat)} · df=${esc(st.welchDf)} · p=${esc(st.pValue)}</span></div>`;
+      } else {
+        body = `<div class="ui-meta-row"><span class="ui-badge ui-badge-secondary">${esc(TYPE_LABELS[st.analysisType] || st.analysisType)}</span><span class="ui-mono">${esc(st.pointCount ?? 0)} points · ${esc(st.anomalyCount ?? 0)} anomaly(ies)</span></div>`;
+      }
+      const alertHtml = (blockers || warnings) ? `<ul class="da-list" style="margin-top:10px;">${blockers}${warnings}</ul>` : '';
+      return body + alertHtml;
+    }
+
+    function render() {
+      const s = state.summary || {};
+      const st = state.statsReport || {};
+      const typeLabel = TYPE_LABELS[s.statsType] || s.statsType || 'None';
+      const verdictLabel = VERDICT_LABELS[s.statsVerdict] || s.statsVerdict || 'None';
+      document.getElementById('meta-subtitle').textContent = `As of ${state.asOf || '—'} · Latest engine: ${typeLabel}`;
+      document.getElementById('stats-type-label').textContent = `${s.briefCount ?? 0} brief(s) · ${s.lockedBriefs ?? 0} locked`;
+      document.getElementById('stats-verdict-label').textContent = verdictLabel;
+
+      document.getElementById('kpi-grid').innerHTML = [
+        { label: 'Locked Briefs', val: `${s.lockedBriefs ?? 0} / ${s.briefCount ?? 0}`, tone: '', text: false },
+        { label: 'Stale Delivery Locks', val: String(s.staleLocks ?? 0), tone: (s.staleLocks || 0) > 0 ? 'destructive' : '', text: false },
+        { label: 'Stats Engine', val: typeLabel, tone: '', text: true },
+        { label: 'Stats Verdict', val: verdictLabel, tone: (s.statsBlockers || 0) > 0 ? 'destructive' : '', text: true },
+        { label: 'Stats Blockers', val: String(s.statsBlockers ?? 0), tone: (s.statsBlockers || 0) > 0 ? 'destructive' : '', text: false },
+      ].map((k) => `<div class="ui-kpi"><span class="ui-kpi-label">${esc(k.label)}</span><span class="ui-kpi-value${k.text ? ' da-kpi-text' : ''}" ${k.tone ? `data-tone="${k.tone}"` : ''}>${esc(k.val)}</span></div>`).join('');
+
+      document.getElementById('stats-card').innerHTML = renderStatsCard(st);
+
+      const allBriefs = Array.isArray(state.briefs) ? state.briefs : [];
+      const briefs = allBriefs.filter((b) => {
+        if (view.lockFilter === 'locked') return b.lockState === 'locked' || b.lockState === 'locked_waived';
+        if (view.lockFilter === 'unlocked') return b.lockState === 'unlocked' || b.lockState === 'eval_stale';
+        return true;
+      });
+      document.getElementById('briefs-count').textContent = `Showing ${briefs.length} of ${allBriefs.length} briefs`;
+      document.getElementById('briefs-tbody').innerHTML = briefs.length ? briefs.map((b) => {
+        const sm = b.summary || {};
+        const bc = sm.hardBlockerCount ?? (b.hardBlockers || []).length;
+        const wc = sm.waivableExceptionCount ?? (b.waivableExceptions || []).length;
+        return `
+          <tr>
+            <td class="ui-mono">${esc(b.briefId)}</td>
+            <td><strong>${esc(b.title)}</strong></td>
+            <td><span class="ui-badge ui-badge-outline">${esc(b.studyType)}</span></td>
+            <td class="is-num">${esc(sm.reconciliationCount ?? 0)}</td>
+            <td class="is-num">${esc(sm.chartCount ?? 0)}</td>
+            <td class="is-num">${bc > 0 ? `<span class="ui-status ui-status-destructive">${esc(bc)}</span>` : '0'}</td>
+            <td class="is-num">${wc > 0 ? `<span class="ui-status ui-status-warning">${esc(wc)}</span>` : '0'}</td>
+            <td>${lockBadge(b.lockState)}</td>
+            <td><div>${esc(b.approvedBy || '—')}</div><div class="ui-muted ui-mono">${esc(b.evalHash || '')}</div></td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="9" class="ui-empty-inline">No executive briefs match the current filter.</td></tr>';
+
+      const items = [];
+      for (const b of briefs) {
+        for (const r of (b.reconciliations || [])) {
+          items.push(`<li class="da-list-item" ${r.passed ? '' : 'data-tone="destructive"'}><div class="ui-meta-row"><span class="ui-mono">${esc(b.briefId)} · ${esc(r.id)}</span><span class="ui-badge ${r.passed ? 'ui-badge-secondary' : 'ui-badge-destructive'}">${r.passed ? 'reconciled' : 'MISMATCH'}</span></div><div class="ui-muted">${esc(r.label)}: computed ${esc(r.computed)} vs claimed ${esc(r.claimed)}</div></li>`);
+        }
+        for (const ch of (b.charts || [])) {
+          items.push(`<li class="da-list-item" ${ch.passed ? '' : 'data-tone="destructive"'}><div class="ui-meta-row"><span class="ui-mono">${esc(b.briefId)} · ${esc(ch.id)}</span><span class="ui-badge ${ch.passed ? 'ui-badge-secondary' : 'ui-badge-destructive'}">${esc(ch.chartType)} · ${ch.passed ? 'honest' : 'check failed'}</span></div><div class="ui-muted">${esc(ch.title)} (yAxisStartsAtZero=${esc(String(ch.yAxisStartsAtZero))})</div></li>`);
+        }
+      }
+      document.getElementById('checks-count').textContent = `${items.length} check(s)`;
+      document.getElementById('checks-list').innerHTML = items.length ? items.join('') : '<li class="ui-empty-inline">No reconciliation or chart checks recorded for the active filter.</li>';
+    }
+
+    const lockSel = document.getElementById('lock-filter');
+
+    const bridge = createBoardBridge({
+      boardId: 'experiments-and-validation-board',
+      defaultView: { lockFilter: 'all' },
+      onData: (data) => { state = data || {}; render(); },
+      onApplyView: (saved) => {
+        view.lockFilter = VALID_FILTERS.has(saved.lockFilter) ? saved.lockFilter : 'all';
+        lockSel.value = view.lockFilter;
+        render();
+      },
+      getView: () => ({ ...view }),
+      commands: {
+        setLockFilter: (arg) => {
+          const val = typeof arg === 'string' ? arg : arg?.lockFilter;
+          if (!VALID_FILTERS.has(val)) return { ok: false, error: 'invalid_lock_filter' };
+          view.lockFilter = val;
+          lockSel.value = val;
+          render();
+          bridge.persistView();
+          return { ok: true, lockFilter: val };
+        },
+      },
+    });
+
+    lockSel.addEventListener('change', () => {
+      view.lockFilter = VALID_FILTERS.has(lockSel.value) ? lockSel.value : 'all';
+      render();
+      bridge.persistView();
+    });
+    document.getElementById('btn-stage-lock').addEventListener('click', (e) => {
+      const s = state.summary || {};
+      bridge.stageDraft(`Please review the ${s.briefCount || 0} analytics brief(s) (${s.lockedBriefs || 0} locked) and confirm delivery sign-off.`, e.currentTarget);
+    });
+
+    bridge.start();
+  </script>
+</body>
+</html>

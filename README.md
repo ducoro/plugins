@@ -18,6 +18,8 @@ Each plugin packages a **Domain Role** (`PLUGIN.md`), progressively disclosed on
 | [Legal Compliance](plugins/legal-compliance) | Screen commercial contracts with native OOXML stealth-diff detection, quote-grounded outbound locks, NDA triage, and quiet renewal/coverage sweeps | `PLUGIN.md` + Playbooks + OOXML Diff/Gate/Ledger Scripts + Boards |
 | [Sales Pipeline](plugins/sales-pipeline) | Audit CRM hygiene and slip scenarios, enforce zero-fabrication Decimal quoting and RFP Go/No-Go gates, lock outbound outreach, and track win/loss comparables | `PLUGIN.md` + Playbooks + Pipeline/Quote/Outreach Guard Scripts + Boards |
 | [Product Design](plugins/product-design) | Audit W3C DTCG/CSS design tokens and WCAG 2.1 AA contrast/markup, ground user research quotes, enforce tamper-proof developer handoff & UX copy gates, and run design-parity QA | `PLUGIN.md` + Playbooks + Token/A11y/Research/Handoff Scripts + Boards |
+| [Product Management](plugins/product-management) | Audit Decimal RICE/ICE roadmaps, sprint capacity, and DAG dependencies, enforce 10-item PRD locks, grade OKRs and metric scorecards, log ADRs, and block watermelon updates | `PLUGIN.md` + Playbooks + Roadmap/Spec/Metrics/Decision Scripts + Boards |
+| [Data & Analytics](plugins/data-analytics) | Profile CSV/TSV/JSONL datasets, audit read-only SQL across dialects, run exact A/B, Welch, Simpson's paradox, and trend checks, and lock reconciled briefs with chart-honesty gates | `PLUGIN.md` + Playbooks + Profiler/SQL/Stats/Validation Gate Scripts + Boards |
 
 ## Use this marketplace
 

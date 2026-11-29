@@ -75,6 +75,24 @@
       },
       "description": "End-to-end product design stewardship with deterministic WCAG 2.1 AA math and markup auditing, W3C DTCG and CSS design-token drift checks, quote-grounded user research synthesis, tamper-proof developer handoff and UX copy gates, isolated design-parity review, and quiet shadcn/ui boards.",
       "category": "Design & UX"
+    },
+    {
+      "name": "product-management",
+      "source": {
+        "source": "local",
+        "path": "./plugins/product-management"
+      },
+      "description": "Product management stewardship with deterministic Decimal RICE/ICE prioritization, sprint capacity and DAG dependency auditing, 10-item PRD specification locks, OKR and metric scorecards, append-only ADR logs, anti-watermelon stakeholder update gates, and quiet shadcn/ui boards.",
+      "category": "Product Management"
+    },
+    {
+      "name": "data-analytics",
+      "source": {
+        "source": "local",
+        "path": "./plugins/data-analytics"
+      },
+      "description": "Data and analytics stewardship with zero-dependency dataset profiling, dialect-aware read-only SQL static guards, exact statistical A/B, Welch, Simpson's paradox, and trend engines, 12-item Decimal reconciliation and chart-honesty delivery locks, and quiet shadcn/ui boards.",
+      "category": "Data & Analytics"
     }
   ]
 }
