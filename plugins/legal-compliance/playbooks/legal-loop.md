@@ -100,6 +100,7 @@ Only report defects in this plugin itself via `ducoro-cli feedback send "[plugin
 - **Persist inside the Space (never `/tmp`)**: Always save extraction, redline diff, review, and obligation ledger artifacts inside the active Space workspace (e.g. `<workspace>/legal-data/`)—never escape persistent audit artifacts to `/tmp`, and leave zero stray temporary files.
 - **Bounded footprint**: Overwrite canonical per-matter reports cleanly and prune superseded scratch files so multi-quarter contract workspaces stay compact and auditable.
 - **Propose a low-noise anti-rot cadence**: After completing a review or closing a contract, offer a silent recurring renewal/notice-window & compliance-obligation sweep (surface alerts only before notice deadlines or when terms drift; confirm before creating scheduled tasks).
+- **On-demand boards & minimal context lookup**: Skip `build_boards.py` on routine contract diffs—only project HTML boards when requested or refreshing a linked board. Run `contract_diff.py --help` / `review_gate.py --help` instead of reading full `.py` source files (`contract_diff.py diff` already emits `stealthEditCount` and `highRiskChanges` directly).
 - **Minimal CLI quickstart**:
   - `python3 <plugin-root>/scripts/contract_diff.py extract <file> --out <data-dir>/extracted.json`
   - `python3 <plugin-root>/scripts/contract_diff.py diff <v1> <v2> --out <data-dir>/diff-report.json`

@@ -14,7 +14,7 @@ Activate for writing or auditing PRDs and acceptance criteria, updating roadmaps
    - **Blind review**: `ducoro-cli space participant list <id> --json`, `ducoro-cli job dispatch --space <id> --agent <agent-id> --name "pm-blind-review" "<brief>"`, `ducoro-cli job status|log <job-id>`.
    - **Sweeps & sign-off**: `ducoro-cli identity get --json`; `ducoro-cli task create --space <id> --daily <HH:MM>|--cron "<expr>" --timezone <tz> --title "..." --instruction "..."`; urgent sign-off via `--manual --human <human-id> --ask confirm --request-summary "..."` + `ducoro-cli task fire <task-id> --space <id> --json`.
    - **Boards & relay**: `ducoro-cli board list|new|link`, `ducoro-cli render check|shot --file <board>/index.html --json`, `ducoro-cli space mail send <recipient> --subject "..." --body "..."`.
-3. **Run the loop**: Audit roadmap RICE/ICE, sprint capacity, DAG cycles/deadlines, and diffs via `scripts/roadmap_engine.py`; enforce the 10-item PRD checklist, non-goals, P0 caps, testable criteria, and `sha256` locks via `scripts/spec_gate.py`; compute Decimal scorecards, OKRs, ADRs, and anti-watermelon update gates via `scripts/metrics_and_decisions.py`; run blind review; project boards via `scripts/build_boards.py`.
+3. **Run the loop**: Audit roadmap RICE/ICE, sprint capacity, DAG cycles/deadlines, and diffs via `scripts/roadmap_engine.py`; enforce the 10-item PRD checklist, non-goals, P0 caps, testable criteria, and `sha256` locks via `scripts/spec_gate.py`; compute Decimal scorecards, OKRs, ADRs, and anti-watermelon update gates via `scripts/metrics_and_decisions.py`; run blind review; boards on demand (`scripts/build_boards.py`).
 
 ## Needs a Yes
 

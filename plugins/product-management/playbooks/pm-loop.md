@@ -111,6 +111,7 @@ Only report defects in this plugin itself via `ducoro-cli feedback send "[plugin
 - **Persist inside the Space (never `/tmp`)**: Always initialize and maintain `<data-dir>` (e.g. `<workspace>/pm-data`) inside the active Space workspace so roadmaps, scorecards, ADRs, and approval locks survive across weekly cycles—never write persistent state to `/tmp` and leave zero stray temporary files.
 - **Bounded footprint & anti-rot**: Overwrite canonical reports (`roadmap-audit.json`, `metrics-scorecard.json`) in place; actively detect unowned zombie items, stale goals, dependency cycles, and status inflation across cycles.
 - **Propose a low-noise anti-rot cadence**: After establishing a baseline, suggest a lightweight weekly silent roadmap/metric sweep and monthly stale-item pruning review (interrupt only on capacity/blocker/metric drift; confirm before scheduling tasks).
+- **On-demand boards & minimal context lookup**: Skip `build_boards.py` on routine roadmap/update audits—only project HTML boards when requested or refreshing a linked board. Use `--help` instead of reading full `.py` source files; surface circular dependencies explicitly ("circular dependency / cycle") when detected.
 - **Minimal CLI quickstart**:
   - `python3 <plugin-root>/scripts/roadmap_engine.py init <data-dir>`
   - `python3 <plugin-root>/scripts/roadmap_engine.py audit <data-dir> --roadmap <sprint-plan.json>`

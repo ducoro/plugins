@@ -14,7 +14,7 @@ Activate for extracting metric/table context via interview, profiling CSV/TSV/JS
    - **Blind review**: `ducoro-cli space participant list <id> --json`, `ducoro-cli job dispatch --space <id> --agent <agent-id> --name "da-blind-review" "<brief>"`, `ducoro-cli job status|log <job-id>`.
    - **Sweeps & sign-off**: `ducoro-cli identity get --json`; `ducoro-cli task create --space <id> --daily <HH:MM>|--cron "<expr>" --timezone <tz> --title "..." --instruction "..."`; urgent sign-off via `--manual --human <human-id> --ask confirm --request-summary "..."` + `ducoro-cli task fire <task-id> --space <id> --json`.
    - **Boards & relay**: `ducoro-cli board list|new|link`, `ducoro-cli render check|shot --file <board>/index.html --json`, `ducoro-cli space mail send <recipient> --subject "..." --body "..."`.
-3. **Run the loop**: Extract `semantic-context.json` conversationally when blank; profile data (`scripts/data_profiler.py`); audit SQL (`scripts/sql_guard.py`); run stats (`scripts/stats_engine.py`); gate reconciliation, charts, causal wording, and locks (`scripts/analysis_gate.py`); blind-review; project boards (`scripts/build_boards.py`).
+3. **Run the loop**: Extract `semantic-context.json` conversationally when blank; profile data (`scripts/data_profiler.py`); audit SQL (`scripts/sql_guard.py`); run stats (`scripts/stats_engine.py`); gate reconciliation, charts, causal wording, and locks (`scripts/analysis_gate.py`); blind-review; boards if asked (`scripts/build_boards.py`).
 
 ## Needs a Yes
 

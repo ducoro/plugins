@@ -14,7 +14,7 @@ Activate for design critiques, token audits, WCAG 2.1 AA checks, UX copy reviews
    - **Blind review**: `ducoro-cli space participant list <id> --json`, `ducoro-cli job dispatch --space <id> --agent <agent-id> --name "design-blind-review" "<brief>"`, `ducoro-cli job status|log <job-id>`.
    - **Sweeps & sign-off**: `ducoro-cli identity get --json`; `ducoro-cli task create --space <id> --daily <HH:MM>|--cron "<expr>" --timezone <tz> --title "..." --instruction "..."`; urgent sign-off via `--manual --human <human-id> --ask confirm --request-summary "..."` + `ducoro-cli task fire <task-id> --space <id> --json`.
    - **Boards & checks**: `ducoro-cli board list|new|link`, `ducoro-cli render check|shot --file <board>/index.html --json`, `ducoro-cli space mail send <recipient> --subject "..." --body "..."`.
-3. **Run the loop**: Plan unbiased studies (`playbooks/user-research-planning.md`); audit tokens (`scripts/token_audit.py`); check WCAG AA math/markup (`scripts/a11y_audit.py`); ground research quotes (`scripts/research_ledger.py`); enforce the 10-item handoff/copy/parity gate and `sha256` locks (`scripts/handoff_gate.py`); run blind review; project boards (`scripts/build_boards.py`).
+3. **Run the loop**: Plan unbiased studies (`playbooks/user-research-planning.md`); audit tokens (`scripts/token_audit.py`); check WCAG AA math/markup (`scripts/a11y_audit.py`); ground research quotes (`scripts/research_ledger.py`); enforce the 10-item handoff/copy/parity gate and `sha256` locks (`scripts/handoff_gate.py`); run blind review; boards opt (`scripts/build_boards.py`).
 
 ## Needs a Yes
 

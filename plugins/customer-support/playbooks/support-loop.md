@@ -107,6 +107,7 @@ Use `ducoro-cli feedback send` **only** when a bundled script, board template, o
 - **Persist inside the Space (never `/tmp`)**: Store `<data-dir>` (e.g. `<workspace>/cs-data`) inside the active Space workspace so ticket histories, root-cause clusters, and outbound locks persist across shifts and weeks. Never write persistent state to `/tmp` and leave zero stray temp files.
 - **Bounded footprint & drift immunity**: Update `sla-report.json` and `tickets.json` in place; archive resolved noise periodically so ticket tables stay lean. Never relax P0/refund approval boundaries under repeated follow-up pressure.
 - **Propose a low-noise anti-rot cadence**: After first triage, offer a recurring silent SLA/spike sweep and weekly KB-deflection / stale-ticket cleanup cadence (escalate only on P0/SLA breach/real multi-customer spikes; confirm before scheduling tasks).
+- **On-demand boards & minimal context lookup**: Skip `build_boards.py` on routine triage/escalation checks—only project HTML boards when requested or refreshing a linked board. Use `--help` instead of reading full `.py` source files.
 - **Minimal CLI quickstart**:
   - `python3 <plugin-root>/scripts/init_workspace.py <data-dir>`
   - `python3 <plugin-root>/scripts/triage_gate.py <data-dir> --write-report`

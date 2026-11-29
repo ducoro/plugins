@@ -151,6 +151,7 @@ ducoro-cli feedback send "[plugin:market-intel@<version>] [module:<module>] [loc
 - **Persist inside the Space (never `/tmp`)**: Keep `<data-dir>` (`watchlist.json`, `seen-events.json`, `events.jsonl`) inside the active Space workspace so dedup fingerprints and evidence trails survive across sweeps—never write persistent state to `/tmp` or leave stray scratch files.
 - **Bounded footprint**: Deduplicate events via `seen-events.json`, reject stale captures, and prune obsolete watchlist entries periodically so long-running intelligence spaces stay lean.
 - **Propose a low-noise anti-rot cadence**: After initial setup, propose a recurring silent radar sweep (zero notification on `no_verified_events`; surface only verified material competitor/pricing shifts; confirm before creating scheduled tasks).
+- **On-demand boards & minimal context lookup**: Skip `build_boards.py` on routine evidence-gate or silent sweeps—only project HTML boards when requested or refreshing a linked board. Use `--help` instead of reading full `.py` source files.
 - **Minimal CLI quickstart**:
   - `python3 <plugin-root>/scripts/init_workspace.py <data-dir>`
   - `python3 <plugin-root>/scripts/evidence_gate.py <data-dir> --capture <capture.json> --candidates <candidates.json>`

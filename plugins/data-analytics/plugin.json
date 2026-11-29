@@ -1,6 +1,6 @@
 {
   "name": "data-analytics",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Data & analytics stewardship: dataset profiling, read-only SQL static guards, exact statistical and experiment testing, Simpson's paradox checks, reconciliation and chart-integrity validation gates, and interactive shadcn/ui boards.",
   "license": "Apache-2.0"
 }

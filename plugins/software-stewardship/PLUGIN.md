@@ -16,7 +16,7 @@ Activate for maintaining a codebase, aligning requirements and layering, running
    - **Isolated blind review & parallel jobs**: `ducoro-cli job dispatch` (always opens a fresh native session—works in single-Bot or multi-Bot Spaces), `ducoro-cli job status|log`, `ducoro-cli space participant list`.
    - **Sweeps & Inbox sign-off**: `ducoro-cli identity get`, `ducoro-cli task create|fire|history`, `ducoro-cli inbox list`.
    - **UI checks, boards & cross-Space mail**: `ducoro-cli render check|shot`, `ducoro-cli board list|new|link`, `ducoro-cli space mail send`.
-3. **Run the risk-tiered loop**: Follow the playbooks below—align expectations and minimal layering, verify real surfaces with an isolated subtraction pass and risk-matched blind review, lock typed evidence and SHA approvals via `<plugin-root>/scripts/change_gate.py`, run quiet health sweeps, and project boards.
+3. **Run the risk-tiered loop**: Follow the playbooks below—align expectations and minimal layering, verify real surfaces with an isolated subtraction pass and risk-matched blind review, lock typed evidence and SHA approvals via `<plugin-root>/scripts/change_gate.py`, run quiet health sweeps, and project boards on demand.
 
 ## Needs a Yes
 

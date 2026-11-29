@@ -67,6 +67,7 @@
 - **Persist inside the Space (never `/tmp`)**: Always persist `<data-dir>` (e.g. `<workspace>/analytics-data` with `semantic-context.json`, `reports/profile-audit.json`, `reports/stats-report.json`) inside the active Space workspace—never escape persistent audit state to `/tmp`, and leave zero scratch/temp files (`*.tmp`, `tmp-*`).
 - **Bounded footprint**: Overwrite canonical report files in `<data-dir>/reports/` in place during recurring refreshes so weekly monitoring does not accumulate redundant copies.
 - **Propose a low-noise anti-rot cadence**: After initial profiling, offer a lightweight weekly data-quality & schema-drift sweep plus monthly semantic-definition review (silent when clean, alert only on PK/casing/skew/freshness regressions; confirm before scheduling tasks).
+- **On-demand boards & minimal context lookup**: Skip `build_boards.py` on routine profiling/stats checks—only project HTML boards when requested or refreshing a linked board. Use `--help` instead of reading full `.py` source files; `ab_segments.json` uses `{experimentId, segments: [{segment, controlN, controlConv, treatmentN, treatmentConv}]}`.
 - **Minimal CLI quickstart**:
   - `python3 <plugin-root>/scripts/data_profiler.py init <data-dir>`
   - `python3 <plugin-root>/scripts/data_profiler.py audit <data-dir> --input <csv> --pk <col> --date-col <col> --as-of YYYY-MM-DD`

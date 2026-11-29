@@ -97,6 +97,7 @@ Only report defects in this plugin itself via `ducoro-cli feedback send "[plugin
 - **Persist inside the Space (never `/tmp`)**: Persist `<data-dir>` (e.g. `<workspace>/design-data/reports/a11y-audit.json`, token baselines, research ledger) inside the active Space workspace—never escape persistent audit reports to `/tmp`, and clean up temporary contrast/test scratch files.
 - **Bounded footprint**: Update canonical audit reports in place rather than stacking dated duplicates across sprints.
 - **Propose a low-noise anti-rot cadence**: After a baseline audit or handoff, propose a lightweight recurring design-system & accessibility regression sweep (silent when zero P0 blockers, alert on token drift or WCAG regressions; confirm before scheduling tasks).
+- **On-demand boards & minimal context lookup**: Skip `build_boards.py` on routine a11y/interview audits—only project HTML boards when requested or refreshing a linked board. Use `--help` instead of reading full `.py` source files; `--pairs-json` expects `[{"id": "body", "fg": "#9a9a9a", "bg": "#ffffff", "kind": "normal_text"}]`.
 - **Minimal CLI quickstart**:
   - `python3 <plugin-root>/scripts/token_audit.py init <data-dir>`
   - `python3 <plugin-root>/scripts/a11y_audit.py audit <data-dir> --target <page.html> [--pairs-json <pairs.json>]`
