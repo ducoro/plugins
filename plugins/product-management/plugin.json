@@ -1,6 +1,6 @@
 {
   "name": "product-management",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "End-to-end product management stewardship with deterministic PRD and acceptance-criteria gates, Decimal RICE/ICE and sprint capacity auditing, DAG dependency and deadline checks, OKR/metric scorecards, ADR logs, anti-watermelon stakeholder update locks, and quiet shadcn/ui boards.",
   "license": "Apache-2.0"
 }

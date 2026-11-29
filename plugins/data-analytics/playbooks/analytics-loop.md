@@ -32,7 +32,7 @@
    ```sh
    python3 <plugin-root>/scripts/sql_guard.py audit <data-dir> --sql <query.sql> --dialect <postgres|snowflake|bigquery|redshift|databricks|duckdb|sqlite> [--require-date-filter]
    ```
-3. **Run statistical / experiment / anomaly checks** (pass `--out <path>` when running multiple tests in the same loop so each report is preserved instead of overwriting `reports/stats-report.json`; `--alpha <float>` overrides `defaultAlpha`):
+3. **Run statistical / experiment / anomaly checks** (pass `--out <path>` when running multiple tests in the same loop so each report is preserved; note that `build_boards.py` projects the default `reports/stats-report.json` as the headline statistical report, and `--alpha <float>` overrides `defaultAlpha`):
    ```sh
    python3 <plugin-root>/scripts/stats_engine.py ab-proportion <data-dir> --control-n <N> --control-conv <C> --treatment-n <N> --treatment-conv <C> [--alpha 0.05] [--num-tests 1] [--min-effect-pp 0.5] [--out <path>]
    python3 <plugin-root>/scripts/stats_engine.py two-sample-mean <data-dir> --input <file.csv> --group-col <col> --value-col <col> --control <val> --treatment <val> [--alpha 0.05] [--out <path>]

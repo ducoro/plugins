@@ -31,6 +31,7 @@ Automated scanning catches only ~30% of real accessibility barriers. Treat `a11y
      - Non-text UI components & graphical indicators (1.4.11): `>= 3.0:1`
    - Invalid or non-finite color strings fail closed (`invalid_color`, `P0`).
 2. **Objective Markup & CSS Checks (`--target` file or directory)**:
+   - Note: `--target` audits semantic markup, target sizes, and focus-outline rules only—it does **not** auto-extract inline CSS `color`/`background` pairs. Pass `--pairs-json <contrast-pairs.json>` whenever auditing standalone HTML/CSS prototypes without a token file.
    - `missing_alt` (`P0`, WCAG 1.1.1): `<img>` without an `alt` attribute (`alt=""` is valid for decorative images), or `<input type="image">` without non-empty `alt`.
    - `empty_interactive_name` (`P0`, WCAG 4.1.2): `<button>` or `<a href>` with no visible text, no `aria-label` / `aria-labelledby` / `title`, and no child `<img>` with non-empty `alt`.
    - `missing_form_label` (`P0`, WCAG 3.3.2): `<input>` (excluding `hidden`, `submit`, `button`, `reset`, `image`), `<select>`, or `<textarea>` with no `<label for>`, no enclosing `<label>`, and no `aria-label` / `aria-labelledby` / `title`.

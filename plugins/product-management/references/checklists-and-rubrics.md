@@ -36,7 +36,7 @@ Enforced deterministically by `scripts/spec_gate.py`. Every key must be `"pass"`
 
 ## 3. G/Y/R Status & ROAM Risk Rubrics
 
-| Status | Honest Criteria | Watermelon Anti-Pattern (Blocked) |
+| Status | Honest Criteria | Watermelon Anti-Pattern (Blocked / requires `status_color` waiver) |
 |---|---|---|
 | **GREEN** | On track to hit targets; zero blocked critical items; zero North Star `MISS` | Declaring `GREEN` when a `now` item is `blocked` or a North Star metric is `MISS` |
 | **YELLOW** | Risk materialized or pace lagging; mitigation owned and active | Hiding behind `GREEN` until a deadline is already missed |

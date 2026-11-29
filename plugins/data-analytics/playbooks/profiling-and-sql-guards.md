@@ -17,7 +17,7 @@ Profile every raw dataset before writing downstream SQL, ratios, or charts. The 
 
 ## 2. Semantic Context (`semantic-context.json`)
 
-Keep organizational metric definitions, canonical entity tables, and mandatory exclusion filters in `<data-dir>/semantic-context.json` (exact schema in `references/state-schema.md`):
+Keep organizational metric definitions, canonical entity tables, and mandatory exclusion filters in `<data-dir>/semantic-context.json` (exact schema in `references/state-schema.md`). If `semantic-context.json` is blank or incomplete, run the conversational discovery protocol in `playbooks/semantic-context-interview.md` before writing recurring queries:
 
 - `tables.<table_name>`: Per-table object specifying `primaryKey`, `dateColumn`, and `standardFilters` (mandatory predicates such as `["is_test = false", "status != 'cancelled'"]` enforced by `sql_guard.py`).
 - `canonicalMetrics.<metric_name>`: Exact `numerator`, `denominator`, and `grain` for each KPI.

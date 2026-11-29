@@ -27,7 +27,7 @@ Before any analysis brief, slide deck, or dashboard verdict goes to decision-mak
    - Waivable with explicit scope & human reason: `outliers_and_skew_checked`, `segment_mix_simpson_checked`, `significance_and_power_checked`, `causal_vs_correlational_clear`, `denominators_and_filters_disclosed`, `methodology_reproducible`, `caveats_and_next_steps_clear`.
 2. **Exact `Decimal` Reconciliation (`reconciliationChecks`)**:
    - Verifies that stated component subtotals sum to the claimed total and that `numerator / denominator` matches the claimed rate within configured tolerance (`reconciliationTolerance`). Any mismatch triggers hard blocker `reconciliation_mismatch`.
-3. **Chart Honesty Guard (`charts`)**:
+3. **Chart Honesty Guard (`charts`)** (see `references/visualization-and-connectors.md` for chart selection, Okabe-Ito colorblind-safe palette, and business dashboard guidance):
    - `bar` / `column` / `area` charts with `yAxisStartsAtZero: false` -> hard blocker `truncated_bar_axis`.
    - Any chart with `is3D: true` or `chartType` containing `3d` -> hard blocker `forbidden_3d_chart`.
    - `pie` / `donut` charts with `sliceCount > 6` -> waivable `pie_too_many_slices`.

@@ -4,7 +4,7 @@ Every implicit design obligation is surfaced here as an explicit rubric enforced
 
 ---
 
-## 1. WCAG 2.1 AA 14-Item Audit Checklist
+## 1. WCAG 2.1 AA 15-Item Audit Checklist
 
 | # | Criterion | Check ID | Enforcement Mode | Pass Standard |
 |---|---|---|---|---|

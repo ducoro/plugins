@@ -9,9 +9,13 @@ Resolve `<data-dir>` in strict priority order:
 
 Never place Space Board HTML files inside `<data-dir>`. `scripts/build_boards.py --boards-dir <boards-root>` writes two isolated board subdirectories under `<boards-root>`: `roadmap-and-capacity-board/` and `specs-and-metrics-board/`. Link each board's subdirectory via `ducoro-cli board list|new|link`.
 
-## 2. Files-First & Connectors
+## 2. Tool-Agnostic Connectors & Files-First Fallback
 
-- Check connected tools via `ducoro-cli mcp catalog list --json` and `ducoro-cli mcp catalog status <slug> --json` (Linear, Jira, Asana, Notion, Slack, analytics, meeting notes).
+- Check connected tools first via `ducoro-cli mcp catalog list --json` and `ducoro-cli mcp catalog status <slug> --json`, mapping workflows by capability category rather than hardcoding one vendor:
+  - **Project tracker** (Linear, Jira, Asana, ClickUp, Shortcut): pull live epic/sprint status before running `roadmap_engine.py` (never mutate external trackers without explicit human confirmation).
+  - **Knowledge base & design** (Notion, Confluence, Figma): pull existing PRDs, ADRs, and linked specs.
+  - **Product analytics & feedback** (PostHog, Amplitude, Mixpanel, Intercom, meeting transcripts): ground `evidenceSources` and `metrics.json` baselines.
+  - **Chat, email & calendar** (Slack, Gmail, Calendar): draft audience-tailored updates via `gate-update` + human sign-off before sending.
 - When no connectors exist, operate at full rigor from local JSON, CSV, and Markdown files. Never invent baseline metrics, engineering estimates, or capacity numbers when inputs are missing.
 
 ## 3. Untrusted Content Iron Rule
