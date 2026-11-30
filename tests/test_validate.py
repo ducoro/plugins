@@ -211,6 +211,76 @@ class CatalogValidationTest(unittest.TestCase):
         )
         validator.validate(self.root)
 
+    def test_i18n_categories_and_svg_icon_guards(self):
+        catalog_path = self.root / 'marketplace.json'
+        orig_catalog = json.loads(catalog_path.read_text(encoding='utf-8'))
+        plugin = self.root / 'plugins/business-finance'
+        manifest_path = plugin / 'plugin.json'
+        orig_manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        icon_path = plugin / 'assets/icon.svg'
+        orig_icon = icon_path.read_text(encoding='utf-8')
+
+        # 1. Missing required zh i18n in plugin.json & marketplace.json fails
+        bad_manifest = copy.deepcopy(orig_manifest)
+        bad_manifest['i18n'] = {}
+        bad_catalog = copy.deepcopy(orig_catalog)
+        for entry in bad_catalog['plugins']:
+            if entry['name'] == 'business-finance':
+                entry['i18n'] = {}
+        manifest_path.write_text(json.dumps(bad_manifest), encoding='utf-8')
+        catalog_path.write_text(json.dumps(bad_catalog), encoding='utf-8')
+        with self.assertRaises(ValueError):
+            validator.validate(self.root)
+        manifest_path.write_text(json.dumps(orig_manifest), encoding='utf-8')
+        catalog_path.write_text(json.dumps(orig_catalog), encoding='utf-8')
+
+        # 2. Drift between marketplace.json and plugin.json fails
+        drifted_manifest = copy.deepcopy(orig_manifest)
+        drifted_manifest['i18n']['zh']['displayName'] = '漂移名称'
+        manifest_path.write_text(json.dumps(drifted_manifest), encoding='utf-8')
+        with self.assertRaises(ValueError):
+            validator.validate(self.root)
+        manifest_path.write_text(json.dumps(orig_manifest), encoding='utf-8')
+
+        # 3. Undeclared category id fails
+        bad_cat_manifest = copy.deepcopy(orig_manifest)
+        bad_cat_manifest['category'] = 'undeclared-category'
+        bad_cat_catalog = copy.deepcopy(orig_catalog)
+        for entry in bad_cat_catalog['plugins']:
+            if entry['name'] == 'business-finance':
+                entry['category'] = 'undeclared-category'
+        manifest_path.write_text(json.dumps(bad_cat_manifest), encoding='utf-8')
+        catalog_path.write_text(json.dumps(bad_cat_catalog), encoding='utf-8')
+        with self.assertRaises(ValueError):
+            validator.validate(self.root)
+        manifest_path.write_text(json.dumps(orig_manifest), encoding='utf-8')
+        catalog_path.write_text(json.dumps(orig_catalog), encoding='utf-8')
+
+        # 4. Unsafe or invalid SVG icons are rejected
+        bad_svgs = {
+            'script_tag': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><script>alert(1)</script></svg>',
+            'event_handler': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" onload="alert(1)"><rect width="64" height="64"/></svg>',
+            'external_href': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><image href="https://evil.example/a.png"/></svg>',
+            'foreign_object': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><foreignObject/></svg>',
+            'missing_viewbox': '<svg xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64"/></svg>',
+            'oversized_svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><!-- ' + ('x' * 17000) + ' --></svg>',
+        }
+        for label, payload in bad_svgs.items():
+            with self.subTest(svg_case=label):
+                icon_path.write_text(payload, encoding='utf-8')
+                with self.assertRaises(ValueError):
+                    validator.validate(self.root)
+        icon_path.write_text(orig_icon, encoding='utf-8')
+
+        # 5. Missing icon file fails
+        icon_path.unlink()
+        with self.assertRaises(ValueError):
+            validator.validate(self.root)
+        icon_path.write_text(orig_icon, encoding='utf-8')
+
+        # Clean state passes again
+        validator.validate(self.root)
+
 
 if __name__ == '__main__':
     unittest.main()

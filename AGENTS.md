@@ -63,15 +63,18 @@ plugins/<plugin-name>/
 ├── LICENSE            # Exact byte-for-byte copy of root LICENSE (Apache-2.0)
 ├── plugin.json        # Plugin manifest (single metadata source of truth)
 ├── PLUGIN.md          # Required level-1 domain role & resource map (≤ 4,000 UTF-16 chars)
+├── assets/
+│   └── icon.svg       # Required self-hosted vector icon (64x64 viewBox, ≤ 16 KB, zero scripts/external URIs)
 ├── .mcp.json          # Optional MCP server declarations (placeholders only)
 └── ...                # Optional level-2/level-3 on-demand folders (references/, playbooks/, scripts/, assets/, etc.)
 ```
 
 ### Manifest Rules
 
-1. `<plugin-name>` and MCP server slugs must be lowercase kebab-case (`a-z0-9-`).
-2. `plugin.json` must declare `name`, `version` (`major.minor.patch`), non-empty `description`, and `license` (`Apache-2.0`). Omit `skills` and `apps`.
-3. If `.mcp.json` is present, `plugin.json` must set `"mcpServers": "./.mcp.json"`. If `.mcp.json` is absent, omit `mcpServers`.
+1. `<plugin-name>`, category `id`s, and MCP server slugs must be lowercase kebab-case (`a-z0-9-`).
+2. `plugin.json` must declare `name`, `version` (`major.minor.patch`), `displayName`, concise human-facing `shortDescription`, full `description`, declared `category`, relative SVG `icon` (`"./assets/icon.svg"`), `license` (`Apache-2.0`), and `i18n` (including required `zh` with `displayName` and `shortDescription`). Omit `skills` and `apps`.
+3. `marketplace.json` must declare localized `interface`, localized `categories`, and keep each plugin entry's `displayName`, `shortDescription`, `description`, `category`, `icon`, and `i18n` strictly synced with its `plugin.json`.
+4. If `.mcp.json` is present, `plugin.json` must set `"mcpServers": "./.mcp.json"`. If `.mcp.json` is absent, omit `mcpServers`.
 
 ## Step-by-Step: Add a New Plugin
 

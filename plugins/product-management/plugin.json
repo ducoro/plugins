@@ -1,6 +1,16 @@
 {
   "name": "product-management",
-  "version": "1.0.3",
+  "version": "1.1.0",
+  "displayName": "Product Management",
+  "shortDescription": "Prioritize roadmaps and sprint capacity, tighten PRDs, track OKRs, and keep stakeholder updates honest.",
   "description": "End-to-end product management stewardship with deterministic PRD and acceptance-criteria gates, Decimal RICE/ICE and sprint capacity auditing, DAG dependency and deadline checks, OKR/metric scorecards, ADR logs, anti-watermelon stakeholder update locks, and quiet shadcn/ui boards.",
-  "license": "Apache-2.0"
+  "category": "product-engineering",
+  "icon": "./assets/icon.svg",
+  "license": "Apache-2.0",
+  "i18n": {
+    "zh": {
+      "displayName": "产品管理",
+      "shortDescription": "排定路线图与迭代容量、把关需求文档、追踪 OKR 指标并输出真实进展汇报。"
+    }
+  }
 }

@@ -1,6 +1,16 @@
 {
   "name": "customer-support",
-  "version": "1.1.7",
+  "version": "1.2.0",
+  "displayName": "Customer Support",
+  "shortDescription": "Triage tickets and reviews across channels, track SLAs, spot issue spikes, and guard outbound replies.",
   "description": "Continuous customer feedback, ticket triage, SLA tracking, root-cause spike detection, and tamper-proof outbound reply guards with interactive support boards.",
-  "license": "Apache-2.0"
+  "category": "operations-governance",
+  "icon": "./assets/icon.svg",
+  "license": "Apache-2.0",
+  "i18n": {
+    "zh": {
+      "displayName": "客户支持",
+      "shortDescription": "分诊多渠道工单与评价、盯紧 SLA 升级、识别问题飙升并把关对外回复。"
+    }
+  }
 }

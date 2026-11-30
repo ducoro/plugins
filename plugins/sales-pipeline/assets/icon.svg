@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="bg-sp" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F09E28"/>
+      <stop offset="100%" stop-color="#CC7210"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg-sp)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+  <!-- Three-stage pipeline funnel bars -->
+  <rect x="14" y="17" width="36" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.34"/>
+  <rect x="19" y="27.5" width="26" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.68"/>
+  <rect x="24" y="38" width="16" height="7" rx="3.5" fill="#FFFFFF"/>
+  <!-- Qualified conversion node & upward spark -->
+  <circle cx="32" cy="49.5" r="2.75" fill="#FFFFFF"/>
+  <path d="M45 39L49.5 34.5M49.5 34.5H45.8M49.5 34.5V38.2" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

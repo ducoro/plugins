@@ -1,6 +1,16 @@
 {
   "name": "data-analytics",
-  "version": "1.0.3",
+  "version": "1.1.0",
+  "displayName": "Data & Analytics",
+  "shortDescription": "Profile datasets, guard read-only SQL, run rigorous A/B tests, and verify numbers before sharing.",
   "description": "Data & analytics stewardship: dataset profiling, read-only SQL static guards, exact statistical and experiment testing, Simpson's paradox checks, reconciliation and chart-integrity validation gates, and interactive shadcn/ui boards.",
-  "license": "Apache-2.0"
+  "category": "research-data",
+  "icon": "./assets/icon.svg",
+  "license": "Apache-2.0",
+  "i18n": {
+    "zh": {
+      "displayName": "数据分析",
+      "shortDescription": "体检数据质量、护航只读 SQL 查询、执行严谨 A/B 统计检验并在交付前逐项对账。"
+    }
+  }
 }

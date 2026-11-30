@@ -1,6 +1,16 @@
 {
   "name": "content-operations",
-  "version": "2.1.2",
+  "version": "2.2.0",
+  "displayName": "Content Operations",
+  "shortDescription": "Plan topics, produce visuals and posts across 14 platforms, triage replies, and review performance.",
   "description": "End-to-end multi-platform content operations role covering topic research, media production, 14 platform playbooks, engagement triage, analytics retrospectives, and interactive boards.",
-  "license": "Apache-2.0"
+  "category": "growth-marketing",
+  "icon": "./assets/icon.svg",
+  "license": "Apache-2.0",
+  "i18n": {
+    "zh": {
+      "displayName": "内容运营",
+      "shortDescription": "统筹选题、多平台内容与图文生产、互动分诊和效果复盘。"
+    }
+  }
 }

@@ -1,6 +1,16 @@
 {
   "name": "legal-compliance",
-  "version": "1.0.4",
+  "version": "1.1.0",
+  "displayName": "Legal Compliance",
+  "shortDescription": "Review contracts and hidden redlines, triage NDAs, guard outbound terms, and monitor renewals.",
   "description": "Contract review, stealth redline diffing, NDA triage, and post-signature renewal/obligation monitoring using native OOXML diffing, quote-grounded review gates, isolated adversarial blind review, hash-pinned outbound locks, and quiet shadcn/ui boards.",
-  "license": "Apache-2.0"
+  "category": "operations-governance",
+  "icon": "./assets/icon.svg",
+  "license": "Apache-2.0",
+  "i18n": {
+    "zh": {
+      "displayName": "法务合规",
+      "shortDescription": "审阅合同与隐蔽修订、快速分诊 NDA、把关对外措辞并巡检续约与履约节点。"
+    }
+  }
 }

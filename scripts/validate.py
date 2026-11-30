@@ -3,13 +3,19 @@ import json
 from pathlib import Path
 import re
 import sys
+import xml.etree.ElementTree as ET
 
 NAME = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*\Z')
+LOCALE_CODE = re.compile(r'[a-z]{2}(?:-[A-Za-z0-9]+)?\Z')
 VERSION = re.compile(r'(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\Z')
 ENV_PLACEHOLDER = re.compile(r'\$\{[A-Z][A-Z0-9_]*\}')
 SENSITIVE_KEY = re.compile(r'(token|secret|password|passwd|api[_-]?key|authorization)', re.I)
 
 MAX_PLUGIN_MD_CHARS = 4_000
+MAX_ICON_SVG_BYTES = 16_384
+REQUIRED_I18N_LOCALES = ('zh',)
+DISALLOWED_SVG_TAGS = frozenset({'script', 'foreignobject', 'iframe', 'object', 'embed', 'animate', 'set'})
+EXTERNAL_URI_SCHEME_RE = re.compile(r'^\s*(?:https?:|javascript:|data:|file:|//)', re.I)
 
 REQUIRED_SECTIONS = (
     'Domain',
@@ -57,25 +63,144 @@ def read_object(path: Path):
     return value
 
 
-def extract_marketplace_plugins(catalog, label):
+def validate_i18n_map(i18n_obj, required_fields: tuple[str, ...], label: str):
+    require(isinstance(i18n_obj, dict), f'{label}: i18n must be an object')
+    for req_locale in REQUIRED_I18N_LOCALES:
+        require(req_locale in i18n_obj, f'{label}: i18n must include required locale "{req_locale}"')
+    for locale, entry in i18n_obj.items():
+        require(
+            isinstance(locale, str) and LOCALE_CODE.fullmatch(locale),
+            f'{label}: invalid i18n locale code "{locale}"',
+        )
+        require(isinstance(entry, dict), f'{label}: i18n.{locale} must be an object')
+        for field in required_fields:
+            value = entry.get(field)
+            require(
+                isinstance(value, str) and value.strip(),
+                f'{label}: i18n.{locale}.{field} must be a non-empty string',
+            )
+
+
+def validate_plugin_icon(bundle: Path, icon_rel: str, plugin_name: str):
+    require(
+        isinstance(icon_rel, str) and icon_rel.strip(),
+        f'{plugin_name}: icon must be a non-empty relative SVG path',
+    )
+    cleaned = icon_rel.strip()
+    require(
+        not cleaned.startswith('/') and '\\' not in cleaned and '..' not in Path(cleaned).parts,
+        f'{plugin_name}: icon path "{cleaned}" must stay inside the plugin root',
+    )
+    require(cleaned.lower().endswith('.svg'), f'{plugin_name}: icon "{cleaned}" must be an .svg file')
+    bundle_resolved = bundle.resolve()
+    icon_path = (bundle_resolved / cleaned).resolve()
+    require(
+        icon_path.is_relative_to(bundle_resolved) and icon_path.is_file() and not icon_path.is_symlink(),
+        f'{plugin_name}: icon file "{cleaned}" is missing or invalid',
+    )
+    raw_bytes = icon_path.read_bytes()
+    require(
+        0 < len(raw_bytes) <= MAX_ICON_SVG_BYTES,
+        f'{plugin_name}: icon "{cleaned}" is {len(raw_bytes)} bytes (must be 1..{MAX_ICON_SVG_BYTES} bytes)',
+    )
+    try:
+        root_elem = ET.fromstring(raw_bytes)
+    except ET.ParseError as error:
+        raise ValueError(f'{plugin_name}: icon "{cleaned}" is not valid XML/SVG: {error}') from error
+
+    def local_tag(tag: str) -> str:
+        return tag.rsplit('}', 1)[-1].lower()
+
+    require(local_tag(root_elem.tag) == 'svg', f'{plugin_name}: icon "{cleaned}" root element must be <svg>')
+    require(
+        isinstance(root_elem.attrib.get('viewBox'), str) and root_elem.attrib['viewBox'].strip(),
+        f'{plugin_name}: icon "{cleaned}" must declare a viewBox attribute',
+    )
+    for elem in root_elem.iter():
+        tag_name = local_tag(elem.tag)
+        require(
+            tag_name not in DISALLOWED_SVG_TAGS,
+            f'{plugin_name}: icon "{cleaned}" must not contain disallowed SVG element <{tag_name}>',
+        )
+        for attr_name, attr_val in elem.attrib.items():
+            attr_local = local_tag(attr_name)
+            require(
+                not attr_local.startswith('on'),
+                f'{plugin_name}: icon "{cleaned}" must not contain inline event handler "{attr_local}"',
+            )
+            if attr_local == 'href':
+                require(
+                    attr_val.strip().startswith('#') and not EXTERNAL_URI_SCHEME_RE.match(attr_val),
+                    f'{plugin_name}: icon "{cleaned}" href "{attr_val}" must reference an internal #id only',
+                )
+            elif EXTERNAL_URI_SCHEME_RE.match(attr_val) and attr_local != 'xmlns':
+                raise ValueError(
+                    f'{plugin_name}: icon "{cleaned}" attribute "{attr_local}" must not reference external URI "{attr_val}"'
+                )
+
+
+def extract_marketplace_catalog(catalog, label):
     require(catalog.get('name') == 'ducoro', f'{label}: marketplace identity must be ducoro')
+
+    iface = catalog.get('interface')
+    require(isinstance(iface, dict), f'{label}: interface must be an object')
+    require(
+        isinstance(iface.get('displayName'), str) and iface['displayName'].strip(),
+        f'{label}: interface.displayName is required',
+    )
+    validate_i18n_map(iface.get('i18n'), ('displayName',), f'{label}: interface')
+
+    raw_categories = catalog.get('categories')
+    require(isinstance(raw_categories, list) and raw_categories, f'{label}: categories must be a non-empty list')
+    category_ids = set()
+    for cat in raw_categories:
+        require(isinstance(cat, dict), f'{label}: category entry must be an object')
+        cat_id = cat.get('id')
+        require(isinstance(cat_id, str) and NAME.fullmatch(cat_id), f'{label}: invalid category id: {cat_id}')
+        require(cat_id not in category_ids, f'{label}: duplicate category id: {cat_id}')
+        require(isinstance(cat.get('name'), str) and cat['name'].strip(), f'{label}/{cat_id}: category name is required')
+        validate_i18n_map(cat.get('i18n'), ('name',), f'{label}/categories/{cat_id}')
+        category_ids.add(cat_id)
+
     entries = catalog.get('plugins')
     require(isinstance(entries, list) and entries, f'{label}: catalog must contain plugins')
+    plugins_by_name = {}
     names = []
-    seen = set()
     for entry in entries:
         require(isinstance(entry, dict), f'{label}: plugin entry must be an object')
         name = entry.get('name')
         require(isinstance(name, str) and NAME.fullmatch(name), f'{label}: invalid plugin name: {name}')
-        require(name not in seen, f'{label}: duplicate plugin: {name}')
-        seen.add(name)
+        require(name not in plugins_by_name, f'{label}: duplicate plugin: {name}')
         source = entry.get('source')
         expected_path = f'./plugins/{name}'
         require(isinstance(source, dict), f'{label}/{name}: source must be an object')
         require(source.get('source') == 'local', f'{label}/{name}: source must be local')
         require(source.get('path') == expected_path, f'{label}/{name}: source must point to its bundle')
+        require(
+            isinstance(entry.get('displayName'), str) and entry['displayName'].strip(),
+            f'{label}/{name}: displayName is required',
+        )
+        require(
+            isinstance(entry.get('shortDescription'), str) and entry['shortDescription'].strip(),
+            f'{label}/{name}: shortDescription is required',
+        )
+        require(
+            isinstance(entry.get('description'), str) and entry['description'].strip(),
+            f'{label}/{name}: description is required',
+        )
+        cat_id = entry.get('category')
+        require(
+            isinstance(cat_id, str) and cat_id in category_ids,
+            f'{label}/{name}: category "{cat_id}" must reference a declared category id',
+        )
+        require(
+            isinstance(entry.get('icon'), str) and entry['icon'].strip(),
+            f'{label}/{name}: icon is required',
+        )
+        validate_i18n_map(entry.get('i18n'), ('displayName', 'shortDescription'), f'{label}/{name}')
+        plugins_by_name[name] = entry
         names.append(name)
-    return names
+    return names, category_ids, plugins_by_name
 
 
 def validate_mcp_file(mcp_path: Path, plugin_name: str, seen_mcp_slugs: dict):
@@ -235,7 +360,7 @@ def validate(root: Path):
                 f'{forbidden}: external host marketplace directory is not allowed in the Ducoro marketplace')
 
     root_catalog = read_object(root / 'marketplace.json')
-    root_names = extract_marketplace_plugins(root_catalog, 'marketplace.json')
+    root_names, category_ids, catalog_entries = extract_marketplace_catalog(root_catalog, 'marketplace.json')
 
     require((root / 'LICENSE').is_file(), 'LICENSE is required')
     readmes = [(root / name).read_text(encoding='utf-8') for name in ['README.md', 'README.zh-CN.md']]
@@ -263,11 +388,26 @@ def validate(root: Path):
         require(manifest.get('name') == name, f'{name} (plugin.json): manifest identity mismatch')
         require(isinstance(manifest.get('version'), str) and VERSION.fullmatch(manifest['version']),
                 f'{name} (plugin.json): version must be major.minor.patch')
+        require(isinstance(manifest.get('displayName'), str) and manifest['displayName'].strip(),
+                f'{name} (plugin.json): displayName is required')
+        require(isinstance(manifest.get('shortDescription'), str) and manifest['shortDescription'].strip(),
+                f'{name} (plugin.json): shortDescription is required')
         require(isinstance(manifest.get('description'), str) and manifest['description'].strip(),
                 f'{name} (plugin.json): description is required')
+        require(manifest.get('category') in category_ids,
+                f'{name} (plugin.json): category "{manifest.get("category")}" must reference a declared marketplace category')
         require(manifest.get('license') == 'Apache-2.0', f'{name} (plugin.json): license must be Apache-2.0')
         require('apps' not in manifest, f'{name} (plugin.json): unsupported apps field is not allowed')
         require('skills' not in manifest, f'{name} (plugin.json): legacy skills field is not allowed; use PLUGIN.md')
+        validate_i18n_map(manifest.get('i18n'), ('displayName', 'shortDescription'), f'{name} (plugin.json)')
+        validate_plugin_icon(bundle, manifest.get('icon'), name)
+
+        catalog_entry = catalog_entries[name]
+        for synced_field in ('displayName', 'shortDescription', 'description', 'category', 'icon', 'i18n'):
+            require(
+                manifest.get(synced_field) == catalog_entry.get(synced_field),
+                f'{name}: marketplace.json "{synced_field}" must match plugin.json',
+            )
 
         mcp_file = bundle / '.mcp.json'
         has_mcp_file = mcp_file.is_file()

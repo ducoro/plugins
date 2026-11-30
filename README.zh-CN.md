@@ -10,16 +10,16 @@
 
 | 插件 | 领域职能 | 包含内容 |
 | --- | --- | --- |
-| [Content Operations](plugins/content-operations) | 覆盖 14 个平台的端到端内容运营闭环（选题、创作、分发、互动、复盘与展板） | `PLUGIN.md` + 环节手册 + 14 平台包 + 脚本 + 展板 |
-| [Market Intel](plugins/market-intel) | 持续追踪竞品、公司与赛道真实变化（客观快照 Diff、强溯源证据闸门与对比展板） | `PLUGIN.md` + 手册 + 公开源拉取器 + Diff/溯源脚本 + 展板 |
-| [Customer Support](plugins/customer-support) | 持续处理多渠道用户反馈、P0/SLA 升级、根因飙升检测与防篡改回复护栏 | `PLUGIN.md` + 手册 + 多渠道导入 + 分诊/安全锁脚本 + 展板 |
-| [Business Finance](plugins/business-finance) | 基于真实对账单与精确 `Decimal` 账本的经营对账、官方汇率、异常扣费与现金流跑道监控 | `PLUGIN.md` + 手册 + 账单解析器 + `Decimal` 核算/审计脚本 + 展板 |
-| [Software Stewardship](plugins/software-stewardship) | 面向长期软件仓库维护：真实 Git 体检、实时 OSV 漏洞与许可证扫描、防漂移 SHA 审批锁、发布平台硬规则与静默监控展板 | `PLUGIN.md` + 手册 + Git/OSV/门禁/脉搏脚本 + 展板 |
-| [Legal Compliance](plugins/legal-compliance) | 合同审阅、`.docx` 原生暗改比对、NDA 分诊、原文锚定与防底线泄漏审批锁、签约后自动续约与协议覆盖静默巡检 | `PLUGIN.md` + 手册 + OOXML 比对/门禁/台账脚本 + 展板 |
-| [Sales Pipeline](plugins/sales-pipeline) | B2B 售前商机卫生体检、滑期缺口推演、零编造 `Decimal` 报价与 RFP Go/No-Go 门禁、防发错人与泄底牌外发锁、赢丢单比价复盘 | `PLUGIN.md` + 手册 + 商机/报价/外发护栏脚本 + 展板 |
-| [Product Design](plugins/product-design) | W3C DTCG/CSS 设计系统 Token 漂移体检、WCAG 2.1 AA 精确对比度与标记审计、原文强溯源研究综合、防篡改研发交付与 UX 文案门禁、设计还原度 QA | `PLUGIN.md` + 手册 + Token/无障碍/研究/交付门禁脚本 + 展板 |
-| [Product Management](plugins/product-management) | 精确 `Decimal` RICE/ICE 路线图与冲刺容量审计、DAG 依赖环与期限倒挂检测、10 项 PRD 防篡改锁、OKR 与指标记分卡、ADR 决策日志、反西瓜汇报门禁 | `PLUGIN.md` + 手册 + 路线图/需求锁/指标与决策脚本 + 展板 |
-| [Data & Analytics](plugins/data-analytics) | 零依赖数据集完整度与主键体检、多方言只读 SQL 静态护栏、精确 A/B 与 Welch 检验及辛普森悖论检测、12 项精确对账与图表诚信交付锁 | `PLUGIN.md` + 手册 + 数据体检/SQL 护栏/统计/校验门禁脚本 + 展板 |
+| [内容运营（Content Operations）](plugins/content-operations) | 覆盖 14 个平台的端到端内容运营闭环（选题、创作、分发、互动、复盘与展板） | `PLUGIN.md` + 环节手册 + 14 平台包 + 脚本 + 展板 |
+| [市场情报（Market Intel）](plugins/market-intel) | 持续追踪竞品、公司与赛道真实变化（客观快照 Diff、强溯源证据闸门与对比展板） | `PLUGIN.md` + 手册 + 公开源拉取器 + Diff/溯源脚本 + 展板 |
+| [客户支持（Customer Support）](plugins/customer-support) | 持续处理多渠道用户反馈、P0/SLA 升级、根因飙升检测与防篡改回复护栏 | `PLUGIN.md` + 手册 + 多渠道导入 + 分诊/安全锁脚本 + 展板 |
+| [经营财务（Business Finance）](plugins/business-finance) | 基于真实对账单与精确 `Decimal` 账本的经营对账、官方汇率、异常扣费与现金流跑道监控 | `PLUGIN.md` + 手册 + 账单解析器 + `Decimal` 核算/审计脚本 + 展板 |
+| [软件工程（Software Stewardship）](plugins/software-stewardship) | 面向长期软件仓库维护：真实 Git 体检、实时 OSV 漏洞与许可证扫描、防漂移 SHA 审批锁、发布平台硬规则与静默监控展板 | `PLUGIN.md` + 手册 + Git/OSV/门禁/脉搏脚本 + 展板 |
+| [法务合规（Legal Compliance）](plugins/legal-compliance) | 合同审阅、`.docx` 原生暗改比对、NDA 分诊、原文锚定与防底线泄漏审批锁、签约后自动续约与协议覆盖静默巡检 | `PLUGIN.md` + 手册 + OOXML 比对/门禁/台账脚本 + 展板 |
+| [销售商机（Sales Pipeline）](plugins/sales-pipeline) | B2B 售前商机卫生体检、滑期缺口推演、零编造 `Decimal` 报价与 RFP Go/No-Go 门禁、防发错人与泄底牌外发锁、赢丢单比价复盘 | `PLUGIN.md` + 手册 + 商机/报价/外发护栏脚本 + 展板 |
+| [产品设计（Product Design）](plugins/product-design) | W3C DTCG/CSS 设计系统 Token 漂移体检、WCAG 2.1 AA 精确对比度与标记审计、原文强溯源研究综合、防篡改研发交付与 UX 文案门禁、设计还原度 QA | `PLUGIN.md` + 手册 + Token/无障碍/研究/交付门禁脚本 + 展板 |
+| [产品管理（Product Management）](plugins/product-management) | 精确 `Decimal` RICE/ICE 路线图与冲刺容量审计、DAG 依赖环与期限倒挂检测、10 项 PRD 防篡改锁、OKR 与指标记分卡、ADR 决策日志、反西瓜汇报门禁 | `PLUGIN.md` + 手册 + 路线图/需求锁/指标与决策脚本 + 展板 |
+| [数据分析（Data & Analytics）](plugins/data-analytics) | 零依赖数据集完整度与主键体检、多方言只读 SQL 静态护栏、精确 A/B 与 Welch 检验及辛普森悖论检测、12 项精确对账与图表诚信交付锁 | `PLUGIN.md` + 手册 + 数据体检/SQL 护栏/统计/校验门禁脚本 + 展板 |
 
 ## 使用方式
 

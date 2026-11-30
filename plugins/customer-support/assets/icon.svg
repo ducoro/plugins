@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="bg-cs" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2FA0E2"/>
+      <stop offset="100%" stop-color="#1978BA"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg-cs)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+  <!-- Secondary reply bubble (background layer) -->
+  <path d="M31 24H46C48.2 24 50 25.8 50 28V38C50 40.2 48.2 42 46 42H43.5V47.5L37.5 42H31C28.8 42 27 40.2 27 38V28C27 25.8 28.8 24 31 24Z" fill="#FFFFFF" fill-opacity="0.30"/>
+  <!-- Primary support bubble -->
+  <path d="M18 17H39C41.8 17 44 19.2 44 22V33C44 35.8 41.8 38 39 38H25.5L18.5 44.5V38H18C15.2 38 13 35.8 13 33V22C13 19.2 15.2 17 18 17Z" fill="#FFFFFF"/>
+  <!-- Resolved check mark inside bubble -->
+  <path d="M22.5 27.5L26.5 31.5L35 23" stroke="#1B7DC0" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

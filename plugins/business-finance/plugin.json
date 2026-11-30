@@ -1,6 +1,16 @@
 {
   "name": "business-finance",
-  "version": "1.1.6",
+  "version": "1.2.0",
+  "displayName": "Business Finance",
+  "shortDescription": "Reconcile bank and payment statements, track cash runway, convert FX rates, and flag unusual charges.",
   "description": "Deterministic Decimal bookkeeping, real bank/Stripe/Alipay/WeChat/OFX statement ingestion, ECB FX conversion, duplicate/burn/budget anomaly detection, and interactive finance boards.",
-  "license": "Apache-2.0"
+  "category": "operations-governance",
+  "icon": "./assets/icon.svg",
+  "license": "Apache-2.0",
+  "i18n": {
+    "zh": {
+      "displayName": "经营财务",
+      "shortDescription": "对账银行与支付账单、换算官方汇率、预警异常扣费并持续监控现金流跑道。"
+    }
+  }
 }

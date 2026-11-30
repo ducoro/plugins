@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="bg-bf" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#21A277"/>
+      <stop offset="100%" stop-color="#137B58"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg-bf)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+  <!-- Ledger sheet backdrop -->
+  <rect x="15" y="16" width="34" height="32" rx="6.5" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2"/>
+  <!-- Ledger header rule -->
+  <path d="M15 24.5H49" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2"/>
+  <circle cx="21" cy="20.25" r="1.6" fill="#FFFFFF" fill-opacity="0.8"/>
+  <circle cx="26.5" cy="20.25" r="1.6" fill="#FFFFFF" fill-opacity="0.55"/>
+  <!-- Runway trend line & precision ledger balance -->
+  <path d="M21 41L27.5 34.5L33 38L42.5 29.5" stroke="#FFFFFF" stroke-width="2.85" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M37.5 29.5H42.5V34.5" stroke="#FFFFFF" stroke-width="2.85" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="bg-lc" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8F5BAD"/>
+      <stop offset="100%" stop-color="#683B85"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg-lc)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+  <!-- Central pillar & balanced beam -->
+  <path d="M32 16V46.5" stroke="#FFFFFF" stroke-width="2.75" stroke-linecap="round"/>
+  <path d="M23.5 47H40.5" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  <path d="M18.5 23.5H45.5" stroke="#FFFFFF" stroke-width="2.75" stroke-linecap="round"/>
+  <!-- Left & right scale cords -->
+  <path d="M19.5 23.5L15.5 34.5H23.5L19.5 23.5Z" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M44.5 23.5L40.5 34.5H48.5L44.5 23.5Z" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Left & right scale pans -->
+  <path d="M14 34.5H25C25 37.8 22.5 40 19.5 40C16.5 40 14 37.8 14 34.5Z" fill="#FFFFFF"/>
+  <path d="M39 34.5H50C50 37.8 47.5 40 44.5 40C41.5 40 39 37.8 39 34.5Z" fill="#FFFFFF" fill-opacity="0.82"/>
+  <!-- Crown finial -->
+  <circle cx="32" cy="17.5" r="2.75" fill="#FFFFFF"/>
+</svg>

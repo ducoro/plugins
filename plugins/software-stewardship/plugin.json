@@ -1,6 +1,16 @@
 {
   "name": "software-stewardship",
-  "version": "1.1.4",
+  "version": "1.2.0",
+  "displayName": "Software Stewardship",
+  "shortDescription": "Monitor codebase health, check dependency vulnerabilities and licenses, and guard releases end to end.",
   "description": "Long-term software repository stewardship combining fast Git blast-radius audits, live OSV supply-chain checks across Bun/npm/Yarn/pnpm/Python/Rust/Go lockfiles, drift-proof SHA approval gates, external release platform protocols, and quiet monitoring boards.",
-  "license": "Apache-2.0"
+  "category": "product-engineering",
+  "icon": "./assets/icon.svg",
+  "license": "Apache-2.0",
+  "i18n": {
+    "zh": {
+      "displayName": "软件工程",
+      "shortDescription": "长期看护代码库健康度、排查依赖漏洞与许可证风险，并守住发布审批门禁。"
+    }
+  }
 }

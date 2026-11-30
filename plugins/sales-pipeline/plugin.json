@@ -1,6 +1,16 @@
 {
   "name": "sales-pipeline",
-  "version": "1.0.3",
+  "version": "1.1.0",
+  "displayName": "Sales Pipeline",
+  "shortDescription": "Track deal health, build verified quotes and RFP checks, guard outreach, and review win/loss patterns.",
   "description": "Pre-sale pipeline operations, CRM hygiene, Decimal quoting and RFP Go/No-Go gating, signal-adjusted deal reviews, tamper-proof outreach guards, and quiet shadcn/ui sales boards.",
-  "license": "Apache-2.0"
+  "category": "growth-marketing",
+  "icon": "./assets/icon.svg",
+  "license": "Apache-2.0",
+  "i18n": {
+    "zh": {
+      "displayName": "销售商机",
+      "shortDescription": "跟进商机健康度、核验报价与 RFP 评估、把关外发沟通并复盘赢丢单。"
+    }
+  }
 }

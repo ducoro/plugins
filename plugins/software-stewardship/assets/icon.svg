@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="bg-sw" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4B5B73"/>
+      <stop offset="100%" stop-color="#2B3648"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg-sw)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5"/>
+  <!-- Stewardship shield backdrop -->
+  <path d="M32 14L47 19.5V31.5C47 41.2 40.5 47.9 32 51C23.5 47.9 17 41.2 17 31.5V19.5L32 14Z" fill="#FFFFFF" fill-opacity="0.20" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Git trunk and branch inside shield -->
+  <path d="M27.5 26V40" stroke="#FFFFFF" stroke-width="2.75" stroke-linecap="round"/>
+  <path d="M36.5 29.5V32C36.5 34.8 34.3 37 31.5 37H27.5" stroke="#FFFFFF" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="27.5" cy="24" r="3" fill="#FFFFFF"/>
+  <circle cx="27.5" cy="41.5" r="3" fill="#FFFFFF"/>
+  <circle cx="36.5" cy="27.5" r="3" fill="#FFFFFF"/>
+</svg>

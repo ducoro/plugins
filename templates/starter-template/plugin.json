@@ -1,12 +1,22 @@
 {
   "name": "starter-template",
-  "version": "2.0.0",
+  "version": "2.1.0",
+  "displayName": "Starter Template",
+  "shortDescription": "Minimal reference blueprint for building a Ducoro domain role plugin.",
   "description": "Minimal reference plugin demonstrating PLUGIN.md domain role structure, on-demand references, and an MCP server declaration.",
+  "category": "product-engineering",
+  "icon": "./assets/icon.svg",
   "license": "Apache-2.0",
   "keywords": [
     "template",
     "starter",
     "example"
   ],
-  "mcpServers": "./.mcp.json"
+  "mcpServers": "./.mcp.json",
+  "i18n": {
+    "zh": {
+      "displayName": "插件模板",
+      "shortDescription": "用于参考和新建 Ducoro 领域职能插件的最小脚手架。"
+    }
+  }
 }

@@ -1,6 +1,16 @@
 {
   "name": "market-intel",
-  "version": "1.2.2",
+  "version": "1.3.0",
+  "displayName": "Market Intel",
+  "shortDescription": "Track competitor and sector shifts with snapshot diffs, cited evidence, and live comparison boards.",
   "description": "Continuous competitor, company, and sector intelligence with deterministic snapshot diffs, semantic change classification, grounded evidence gates, real public source fetchers (including GitHub activity/trending and Product Hunt), Computer Use fallback guidance, and interactive radar/battlecard boards.",
-  "license": "Apache-2.0"
+  "category": "research-data",
+  "icon": "./assets/icon.svg",
+  "license": "Apache-2.0",
+  "i18n": {
+    "zh": {
+      "displayName": "市场情报",
+      "shortDescription": "持续追踪竞品与行业动态，用快照对比、溯源证据和对比展板看清变化。"
+    }
+  }
 }

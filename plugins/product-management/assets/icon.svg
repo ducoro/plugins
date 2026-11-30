@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="bg-pm" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6E64F4"/>
+      <stop offset="100%" stop-color="#4D42D0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg-pm)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+  <!-- Roadmap timeline tracks -->
+  <rect x="15" y="18" width="20" height="7" rx="3.5" fill="#FFFFFF"/>
+  <rect x="23" y="28.5" width="24" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.78"/>
+  <rect x="15" y="39" width="16" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.34"/>
+  <!-- Milestone dependency connector -->
+  <path d="M35 21.5H43.5V28.5" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- North-star milestone diamond -->
+  <path d="M43.5 38.2L48.3 43L43.5 47.8L38.7 43L43.5 38.2Z" fill="#FFFFFF"/>
+</svg>

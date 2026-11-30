@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="bg-pd" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E85784"/>
+      <stop offset="100%" stop-color="#C43663"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg-pd)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+  <!-- Layered design token card -->
+  <rect x="24" y="15" width="24" height="24" rx="6" fill="#FFFFFF" fill-opacity="0.28"/>
+  <!-- Bezier curve arc with anchor handles -->
+  <path d="M18 44C18 31 28 23 41 23" stroke="#FFFFFF" stroke-width="2.75" stroke-linecap="round"/>
+  <path d="M18 23H35" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="2" stroke-linecap="round"/>
+  <!-- Anchor nodes -->
+  <circle cx="18" cy="23" r="3" fill="#FFFFFF" fill-opacity="0.75"/>
+  <rect x="38" y="19.5" width="7" height="7" rx="2" fill="#FFFFFF"/>
+  <rect x="14.5" y="40.5" width="7" height="7" rx="2" fill="#FFFFFF"/>
+  <!-- Precision token dot -->
+  <circle cx="42" cy="43.5" r="4.5" fill="#FFFFFF" fill-opacity="0.88"/>
+</svg>

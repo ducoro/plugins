@@ -1,98 +1,231 @@
 {
   "name": "ducoro",
   "interface": {
-    "displayName": "Ducoro Plugins"
+    "displayName": "Ducoro Plugins",
+    "i18n": {
+      "zh": {
+        "displayName": "Ducoro 插件市场"
+      }
+    }
   },
+  "categories": [
+    {
+      "id": "growth-marketing",
+      "name": "Growth & Marketing",
+      "i18n": {
+        "zh": {
+          "name": "增长与市场"
+        }
+      }
+    },
+    {
+      "id": "product-engineering",
+      "name": "Product & Engineering",
+      "i18n": {
+        "zh": {
+          "name": "产品与研发"
+        }
+      }
+    },
+    {
+      "id": "research-data",
+      "name": "Research & Data",
+      "i18n": {
+        "zh": {
+          "name": "研究与数据"
+        }
+      }
+    },
+    {
+      "id": "operations-governance",
+      "name": "Operations & Governance",
+      "i18n": {
+        "zh": {
+          "name": "经营与合规"
+        }
+      }
+    }
+  ],
   "plugins": [
     {
       "name": "content-operations",
+      "displayName": "Content Operations",
       "source": {
         "source": "local",
         "path": "./plugins/content-operations"
       },
+      "shortDescription": "Plan topics, produce visuals and posts across 14 platforms, triage replies, and review performance.",
       "description": "End-to-end multi-platform content operations role covering topic research, media production, 14 platform playbooks, engagement triage, analytics retrospectives, and interactive boards.",
-      "category": "Content & Marketing"
+      "category": "growth-marketing",
+      "icon": "./assets/icon.svg",
+      "i18n": {
+        "zh": {
+          "displayName": "内容运营",
+          "shortDescription": "统筹选题、多平台内容与图文生产、互动分诊和效果复盘。"
+        }
+      }
     },
     {
       "name": "market-intel",
+      "displayName": "Market Intel",
       "source": {
         "source": "local",
         "path": "./plugins/market-intel"
       },
-      "description": "Continuous competitor, company, and sector intelligence with deterministic snapshot diffs, grounded evidence gates, real public source fetchers, and interactive radar/battlecard boards.",
-      "category": "Research & Strategy"
+      "shortDescription": "Track competitor and sector shifts with snapshot diffs, cited evidence, and live comparison boards.",
+      "description": "Continuous competitor, company, and sector intelligence with deterministic snapshot diffs, semantic change classification, grounded evidence gates, real public source fetchers (including GitHub activity/trending and Product Hunt), Computer Use fallback guidance, and interactive radar/battlecard boards.",
+      "category": "research-data",
+      "icon": "./assets/icon.svg",
+      "i18n": {
+        "zh": {
+          "displayName": "市场情报",
+          "shortDescription": "持续追踪竞品与行业动态，用快照对比、溯源证据和对比展板看清变化。"
+        }
+      }
     },
     {
       "name": "customer-support",
+      "displayName": "Customer Support",
       "source": {
         "source": "local",
         "path": "./plugins/customer-support"
       },
+      "shortDescription": "Triage tickets and reviews across channels, track SLAs, spot issue spikes, and guard outbound replies.",
       "description": "Continuous customer feedback, ticket triage, SLA tracking, root-cause spike detection, and tamper-proof outbound reply guards with interactive support boards.",
-      "category": "Operations & Support"
+      "category": "operations-governance",
+      "icon": "./assets/icon.svg",
+      "i18n": {
+        "zh": {
+          "displayName": "客户支持",
+          "shortDescription": "分诊多渠道工单与评价、盯紧 SLA 升级、识别问题飙升并把关对外回复。"
+        }
+      }
     },
     {
       "name": "business-finance",
+      "displayName": "Business Finance",
       "source": {
         "source": "local",
         "path": "./plugins/business-finance"
       },
+      "shortDescription": "Reconcile bank and payment statements, track cash runway, convert FX rates, and flag unusual charges.",
       "description": "Deterministic Decimal bookkeeping, real bank/Stripe/Alipay/WeChat/OFX statement ingestion, ECB FX conversion, duplicate/burn/budget anomaly detection, and interactive finance boards.",
-      "category": "Finance & Ops"
+      "category": "operations-governance",
+      "icon": "./assets/icon.svg",
+      "i18n": {
+        "zh": {
+          "displayName": "经营财务",
+          "shortDescription": "对账银行与支付账单、换算官方汇率、预警异常扣费并持续监控现金流跑道。"
+        }
+      }
     },
     {
       "name": "software-stewardship",
+      "displayName": "Software Stewardship",
       "source": {
         "source": "local",
         "path": "./plugins/software-stewardship"
       },
+      "shortDescription": "Monitor codebase health, check dependency vulnerabilities and licenses, and guard releases end to end.",
       "description": "Long-term software repository stewardship combining fast Git blast-radius audits, live OSV supply-chain checks across Bun/npm/Yarn/pnpm/Python/Rust/Go lockfiles, drift-proof SHA approval gates, external release platform protocols, and quiet monitoring boards.",
-      "category": "Software Engineering"
+      "category": "product-engineering",
+      "icon": "./assets/icon.svg",
+      "i18n": {
+        "zh": {
+          "displayName": "软件工程",
+          "shortDescription": "长期看护代码库健康度、排查依赖漏洞与许可证风险，并守住发布审批门禁。"
+        }
+      }
     },
     {
       "name": "legal-compliance",
+      "displayName": "Legal Compliance",
       "source": {
         "source": "local",
         "path": "./plugins/legal-compliance"
       },
+      "shortDescription": "Review contracts and hidden redlines, triage NDAs, guard outbound terms, and monitor renewals.",
       "description": "Contract review, stealth redline diffing, NDA triage, and post-signature renewal/obligation monitoring using native OOXML diffing, quote-grounded review gates, isolated adversarial blind review, hash-pinned outbound locks, and quiet shadcn/ui boards.",
-      "category": "Legal & Compliance"
+      "category": "operations-governance",
+      "icon": "./assets/icon.svg",
+      "i18n": {
+        "zh": {
+          "displayName": "法务合规",
+          "shortDescription": "审阅合同与隐蔽修订、快速分诊 NDA、把关对外措辞并巡检续约与履约节点。"
+        }
+      }
     },
     {
       "name": "sales-pipeline",
+      "displayName": "Sales Pipeline",
       "source": {
         "source": "local",
         "path": "./plugins/sales-pipeline"
       },
-      "description": "Pre-sale pipeline operations, CRM hygiene, Decimal quote and RFP Go/No-Go pricing, 3D lead triage, tamper-proof outreach and leak guards, win/loss comparable tracking, and quiet shadcn/ui sales boards.",
-      "category": "Sales & Revenue"
+      "shortDescription": "Track deal health, build verified quotes and RFP checks, guard outreach, and review win/loss patterns.",
+      "description": "Pre-sale pipeline operations, CRM hygiene, Decimal quoting and RFP Go/No-Go gating, signal-adjusted deal reviews, tamper-proof outreach guards, and quiet shadcn/ui sales boards.",
+      "category": "growth-marketing",
+      "icon": "./assets/icon.svg",
+      "i18n": {
+        "zh": {
+          "displayName": "销售商机",
+          "shortDescription": "跟进商机健康度、核验报价与 RFP 评估、把关外发沟通并复盘赢丢单。"
+        }
+      }
     },
     {
       "name": "product-design",
+      "displayName": "Product Design",
       "source": {
         "source": "local",
         "path": "./plugins/product-design"
       },
+      "shortDescription": "Audit design tokens and WCAG contrast, synthesize user research, and verify handoff and UI parity.",
       "description": "End-to-end product design stewardship with deterministic WCAG 2.1 AA math and markup auditing, W3C DTCG and CSS design-token drift checks, quote-grounded user research synthesis, tamper-proof developer handoff and UX copy gates, isolated design-parity review, and quiet shadcn/ui boards.",
-      "category": "Design & UX"
+      "category": "product-engineering",
+      "icon": "./assets/icon.svg",
+      "i18n": {
+        "zh": {
+          "displayName": "产品设计",
+          "shortDescription": "巡检设计 Token 与无障碍对比度、沉淀用户研究、把关研发交付与界面还原度。"
+        }
+      }
     },
     {
       "name": "product-management",
+      "displayName": "Product Management",
       "source": {
         "source": "local",
         "path": "./plugins/product-management"
       },
-      "description": "Product management stewardship with deterministic Decimal RICE/ICE prioritization, sprint capacity and DAG dependency auditing, 10-item PRD specification locks, OKR and metric scorecards, append-only ADR logs, anti-watermelon stakeholder update gates, and quiet shadcn/ui boards.",
-      "category": "Product Management"
+      "shortDescription": "Prioritize roadmaps and sprint capacity, tighten PRDs, track OKRs, and keep stakeholder updates honest.",
+      "description": "End-to-end product management stewardship with deterministic PRD and acceptance-criteria gates, Decimal RICE/ICE and sprint capacity auditing, DAG dependency and deadline checks, OKR/metric scorecards, ADR logs, anti-watermelon stakeholder update locks, and quiet shadcn/ui boards.",
+      "category": "product-engineering",
+      "icon": "./assets/icon.svg",
+      "i18n": {
+        "zh": {
+          "displayName": "产品管理",
+          "shortDescription": "排定路线图与迭代容量、把关需求文档、追踪 OKR 指标并输出真实进展汇报。"
+        }
+      }
     },
     {
       "name": "data-analytics",
+      "displayName": "Data & Analytics",
       "source": {
         "source": "local",
         "path": "./plugins/data-analytics"
       },
-      "description": "Data and analytics stewardship with zero-dependency dataset profiling, dialect-aware read-only SQL static guards, exact statistical A/B, Welch, Simpson's paradox, and trend engines, 12-item Decimal reconciliation and chart-honesty delivery locks, and quiet shadcn/ui boards.",
-      "category": "Data & Analytics"
+      "shortDescription": "Profile datasets, guard read-only SQL, run rigorous A/B tests, and verify numbers before sharing.",
+      "description": "Data & analytics stewardship: dataset profiling, read-only SQL static guards, exact statistical and experiment testing, Simpson's paradox checks, reconciliation and chart-integrity validation gates, and interactive shadcn/ui boards.",
+      "category": "research-data",
+      "icon": "./assets/icon.svg",
+      "i18n": {
+        "zh": {
+          "displayName": "数据分析",
+          "shortDescription": "体检数据质量、护航只读 SQL 查询、执行严谨 A/B 统计检验并在交付前逐项对账。"
+        }
+      }
     }
   ]
 }

@@ -1,6 +1,16 @@
 {
   "name": "product-design",
-  "version": "1.0.3",
+  "version": "1.1.0",
+  "displayName": "Product Design",
+  "shortDescription": "Audit design tokens and WCAG contrast, synthesize user research, and verify handoff and UI parity.",
   "description": "End-to-end product design stewardship with deterministic WCAG 2.1 AA math and markup auditing, W3C DTCG and CSS design-token drift checks, quote-grounded user research synthesis, tamper-proof developer handoff and UX copy gates, isolated design-parity review, and quiet shadcn/ui boards.",
-  "license": "Apache-2.0"
+  "category": "product-engineering",
+  "icon": "./assets/icon.svg",
+  "license": "Apache-2.0",
+  "i18n": {
+    "zh": {
+      "displayName": "产品设计",
+      "shortDescription": "巡检设计 Token 与无障碍对比度、沉淀用户研究、把关研发交付与界面还原度。"
+    }
+  }
 }
