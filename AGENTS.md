@@ -1,8 +1,8 @@
 # Contributing Guide for AI Agents
 
-This repository (`ducoro/plugins`) is the official public plugin marketplace for **Ducoro**, distributing **Domain Role Plugins** (`PLUGIN.md` + on-demand tree resources + optional `.mcp.json`) built for Ducoro's Spaces, Boards, Connectors, and `ducoro-cli`.
+This repository (`ducoro/plugins`) is the official public plugin and Bot preset marketplace for **Ducoro**, distributing **Domain Role Plugins** (`plugins/<plugin-name>/`) and ready-to-hire **Preset Bots** (`bots/<bot-id>/`) built for Ducoro's Spaces, Boards, Connectors, and `ducoro-cli`.
 
-Follow every rule below when adding, editing, or removing a plugin.
+Follow every rule below when adding, editing, or removing a plugin or Bot preset.
 
 ## Scope & Hard Boundaries
 
@@ -84,17 +84,62 @@ Ready-to-hire Bot presets live in root `bots/<bot-id>/` (sibling to `plugins/`, 
 bots/<bot-id>/
 ├── bot.json           # Preset manifest (id, version, category, avatarId, recommendedTier, plugins[], name, description, i18n)
 └── profiles/
-    ├── en.md          # Four-locale profile prose (≤ 1,000 UTF-16 chars each, no YAML frontmatter, no colons/dashes)
+    ├── en.md          # Four-locale profile prose (≤ 1,000 UTF-16 chars each, plain 2-paragraph prose)
     ├── zh.md
     ├── ja.md
     └── ko.md
 ```
 
-- **Many-to-many composition**: Each preset mounts `0..N` declared plugins from `plugins/` (`plugins[]`), combining cohesive roles into a real job while keeping opposing guardrails (for example engineering vs. product/design, or finance/legal vs. marketing) in separate Bots.
-- **Built-in tier decoupling**: `recommendedTier` uses only the stable tier ids (`standard`, `plus`, `pro`, `max`), never upstream model names.
-- **Four-locale parity (`en`, `zh`, `ja`, `ko`)**: Every preset must declare top-level English `name` and `description`, `i18n` entries for `zh`, `ja`, and `ko` (each with `name` and `description`—no commas, terminal punctuation, colons, or dashes), and all four `profiles/{en,zh,ja,ko}.md` files (≤ 1,000 UTF-16 chars each, no YAML frontmatter, no colons/dashes).
-- **No duplication**: Profile prose focuses on job scope, boundaries, initial calibration, and voice across chat and calls—never duplicating system charters or mounted `PLUGIN.md` loops.
-- **Strict sync**: `marketplace.json#bots` entries must stay synced with `bots/<bot-id>/bot.json`, every `avatarId` (`bt-001`..`bt-096`) must be unique across presets, and both `README.md` and `README.zh-CN.md` must link `(bots/<bot-id>)`.
+### Role Design & Composition Principles
+
+- **Model real hires, not 1:1 plugin mirrors**: A preset represents a coherent teammate a user would hire. Combine `0..N` complementary plugins when they form one delivery loop (for example `product-management` + `product-design` → `product-design`, `market-intel` + `content-operations` → `marketing`), and reuse the same plugin across roles when appropriate (`M:N`, such as `market-intel` shared by `marketing` and `sales`).
+- **Merge aligned loops; split opposing guardrails**: Only combine plugins whose incentives align. Keep check-and-balance roles in separate Bots (for example, keep software engineering separate from product/design, and keep finance and legal separate from marketing and sales).
+- **Decoupled built-in tier selection (`recommendedTier`)**: Declare only stable tier IDs (`standard`, `plus`, `pro`, `max`)—never upstream model names:
+  - `standard`: High-frequency frontline triage, support, and routine communication (for example `customer-support`).
+  - `plus`: Collaborative planning, product/design alignment, content growth, and sales follow-through (for example `product-design`, `marketing`, `sales`).
+  - `pro`: Deep reasoning, codebase stewardship, statistical analysis, bookkeeping reconciliation, and contract screening (for example `software-engineer`, `data-analyst`, `finance`, `legal`).
+  - `max`: Reserved for rare frontier high-complexity roles; do not assign by default.
+- **Unique avatar**: Choose an `avatarId` from `bt-001`..`bt-096` that fits the role's character and is unique across all presets in `marketplace.json#bots`.
+
+### Bot Manifest Contract (`bot.json`)
+
+1. `id` must be lowercase kebab-case matching the directory name `bots/<bot-id>/`; `version` must be `major.minor.patch`.
+2. `category` must reference a declared `id` in `marketplace.json#categories`.
+3. `plugins` must list zero or more unique plugin slugs already declared in `marketplace.json#plugins`.
+4. Top-level English `name` (≤ 64 chars) and `description` (≤ 200 chars), plus `i18n` entries for all required locales (`zh`, `ja`, `ko`, each with `name` ≤ 64 chars and `description` ≤ 200 chars). Every `description` (English and localized) must be a single outcome-first phrase with **no commas, enumeration marks, terminal punctuation, colons, or dashes** (`validate.py` enforces this).
+5. `marketplace.json#bots` must register every directory under `bots/` with `source: { "source": "local", "path": "./bots/<bot-id>" }` and keep `version`, `category`, `avatarId`, `recommendedTier`, `plugins`, `name`, `description`, and `i18n` strictly synced with `bots/<bot-id>/bot.json`.
+
+### Bot Profile Authoring Contract (`profiles/{en,zh,ja,ko}.md`)
+
+A preset Bot's profile acts as the **high-level identity, judgment, and boundary layer** that multiplies the effect of its mounted `PLUGIN.md` domain roles.
+
+- **Two-paragraph, four-element structure**:
+  1. **Paragraph 1 — Mission & Opening Calibration**:
+     - What end-to-end outcome this role owns (how it connects its responsibilities into one durable loop).
+     - What 2–3 key business premises it confirms on first collaboration (such as target audience, target repo and verification path, reporting currency, or legal side/jurisdiction) before moving straight into real execution.
+  2. **Paragraph 2 — Quality Bar, Boundaries & Reporting Style**:
+     - How it judges quality (concrete evidence, ground-truth verification, zero fabrication) and clear scope boundaries naming what stays with the user or other roles (for example, product does not edit production code; legal screening is not formal licensed counsel).
+     - How it reports consistently across chat and voice—leading with conclusions, key trade-offs, blockers, or risks ready for quick decisions.
+- **Zero duplication**: Never repeat generic platform rules (such as general honesty or approval boilerplate) and never copy step-by-step workflows, script flags, or checklists from mounted `PLUGIN.md` files.
+- **Hard formatting & length guards**:
+  - Plain two-paragraph natural prose only—no YAML frontmatter (`---`), no Markdown headings or bullet lists, no reserved XML tags (`<agent>`, `<role>`, `<domain_roles>`, `<domain_role>`), and no colons (`:` / `：`) or dashes (`—` / `–`).
+  - Trimmed length **≤ 1,000 UTF-16 code units** per locale file (ensuring full fidelity across both chat and voice surfaces).
+  - Rewrite naturally in each language (`en`, `zh`, `ja`, `ko`) so all four locales carry identical intent and boundaries without stiff word-for-word translation.
+
+### Step-by-Step: Add a New Preset Bot
+
+1. Confirm the role fills a distinct job gap without overlapping an existing preset in `marketplace.json#bots`, decide its mounted `plugins[]` (all declared in `marketplace.json#plugins`), pick its `recommendedTier`, and choose an unused `avatarId` (`bt-001`..`bt-096`).
+2. Create `bots/<bot-id>/bot.json` following the Bot Manifest Contract above, including English top-level copy and `i18n` for `zh`, `ja`, and `ko`.
+3. Author `bots/<bot-id>/profiles/{en,zh,ja,ko}.md` following the two-paragraph, four-element Profile Authoring Contract (each ≤ 1,000 UTF-16 chars).
+4. Register the preset in `marketplace.json#bots` in display order, keeping all synced fields identical to `bots/<bot-id>/bot.json`.
+5. Add a row linking to `(bots/<bot-id>)` in the Preset Bots table of both `README.md` and `README.zh-CN.md`.
+6. Run local validation, hygiene, and tests before committing:
+
+```sh
+python3 scripts/validate.py
+python3 scripts/check_hygiene.py --tracked
+python3 -m unittest tests/test_validate.py -v
+```
 
 ## Step-by-Step: Add a New Plugin
 
