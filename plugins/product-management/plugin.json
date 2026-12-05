@@ -11,6 +11,14 @@
     "zh": {
       "displayName": "产品管理",
       "shortDescription": "排定路线图与迭代容量、把关需求文档、追踪 OKR 指标并输出真实进展汇报。"
+    },
+    "ja": {
+      "displayName": "プロダクトマネジメント",
+      "shortDescription": "ロードマップと開発容量に優先順位を付け、PRDやOKRを整え、事実に基づく進捗共有を保ちます。"
+    },
+    "ko": {
+      "displayName": "프로덕트 매니지먼트",
+      "shortDescription": "로드맵과 스프린트 용량의 우선순위를 정하고 PRD와 OKR을 다듬으며 솔직한 진행 공유를 유지합니다."
     }
   }
 }

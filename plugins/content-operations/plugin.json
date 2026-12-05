@@ -11,6 +11,14 @@
     "zh": {
       "displayName": "内容运营",
       "shortDescription": "统筹选题、多平台内容与图文生产、互动分诊和效果复盘。"
+    },
+    "ja": {
+      "displayName": "コンテンツ運用",
+      "shortDescription": "企画立案、14媒体向けの投稿と画像制作、返信の仕分け、効果の振り返りを一貫して進めます。"
+    },
+    "ko": {
+      "displayName": "콘텐츠 운영",
+      "shortDescription": "주제 기획부터 14개 플랫폼용 게시물과 비주얼 제작, 댓글 분류, 성과 회고까지 이어 갑니다."
     }
   }
 }

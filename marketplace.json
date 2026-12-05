@@ -5,6 +5,12 @@
     "i18n": {
       "zh": {
         "displayName": "Ducoro 插件市场"
+      },
+      "ja": {
+        "displayName": "Ducoro プラグイン"
+      },
+      "ko": {
+        "displayName": "Ducoro 플러그인"
       }
     }
   },
@@ -15,6 +21,12 @@
       "i18n": {
         "zh": {
           "name": "增长与市场"
+        },
+        "ja": {
+          "name": "グロースとマーケティング"
+        },
+        "ko": {
+          "name": "그로스와 마케팅"
         }
       }
     },
@@ -24,6 +36,12 @@
       "i18n": {
         "zh": {
           "name": "产品与研发"
+        },
+        "ja": {
+          "name": "プロダクトと開発"
+        },
+        "ko": {
+          "name": "제품과 개발"
         }
       }
     },
@@ -33,6 +51,12 @@
       "i18n": {
         "zh": {
           "name": "研究与数据"
+        },
+        "ja": {
+          "name": "リサーチとデータ"
+        },
+        "ko": {
+          "name": "리서치와 데이터"
         }
       }
     },
@@ -42,6 +66,12 @@
       "i18n": {
         "zh": {
           "name": "经营与合规"
+        },
+        "ja": {
+          "name": "経営とガバナンス"
+        },
+        "ko": {
+          "name": "운영과 거버넌스"
         }
       }
     }
@@ -62,6 +92,14 @@
         "zh": {
           "displayName": "内容运营",
           "shortDescription": "统筹选题、多平台内容与图文生产、互动分诊和效果复盘。"
+        },
+        "ja": {
+          "displayName": "コンテンツ運用",
+          "shortDescription": "企画立案、14媒体向けの投稿と画像制作、返信の仕分け、効果の振り返りを一貫して進めます。"
+        },
+        "ko": {
+          "displayName": "콘텐츠 운영",
+          "shortDescription": "주제 기획부터 14개 플랫폼용 게시물과 비주얼 제작, 댓글 분류, 성과 회고까지 이어 갑니다."
         }
       }
     },
@@ -80,6 +118,14 @@
         "zh": {
           "displayName": "市场情报",
           "shortDescription": "持续追踪竞品与行业动态，用快照对比、溯源证据和对比展板看清变化。"
+        },
+        "ja": {
+          "displayName": "マーケット調査",
+          "shortDescription": "競合や業界の動きを継続的に追い、スナップショット比較と根拠付きのボードで変化を見極めます。"
+        },
+        "ko": {
+          "displayName": "시장 인텔리전스",
+          "shortDescription": "경쟁사와 업계 변화를 꾸준히 추적해 스냅샷 비교와 출처 근거, 비교 보드로 정리합니다."
         }
       }
     },
@@ -98,6 +144,14 @@
         "zh": {
           "displayName": "客户支持",
           "shortDescription": "分诊多渠道工单与评价、盯紧 SLA 升级、识别问题飙升并把关对外回复。"
+        },
+        "ja": {
+          "displayName": "カスタマーサポート",
+          "shortDescription": "各チャネルの問い合わせとレビューを仕分け、SLAや障害の急増を監視し、外部返信を守ります。"
+        },
+        "ko": {
+          "displayName": "고객 지원",
+          "shortDescription": "여러 채널의 문의와 리뷰를 분류하고 SLA와 이슈 급증을 추적하며 대외 답변을 점검합니다."
         }
       }
     },
@@ -116,6 +170,14 @@
         "zh": {
           "displayName": "经营财务",
           "shortDescription": "对账银行与支付账单、换算官方汇率、预警异常扣费并持续监控现金流跑道。"
+        },
+        "ja": {
+          "displayName": "経営財務",
+          "shortDescription": "銀行や決済明細の照合、公式為替の換算、異常な課金の検知、資金ランウェイの監視を行います。"
+        },
+        "ko": {
+          "displayName": "경영 재무",
+          "shortDescription": "은행과 결제 내역을 대조하고 공식 환율을 환산하며 이상 결제와 현금 런웨이를 점검합니다."
         }
       }
     },
@@ -134,6 +196,14 @@
         "zh": {
           "displayName": "软件工程",
           "shortDescription": "长期看护代码库健康度、排查依赖漏洞与许可证风险，并守住发布审批门禁。"
+        },
+        "ja": {
+          "displayName": "ソフトウェア開発",
+          "shortDescription": "コード基盤の健全性を監視し、依存関係の脆弱性とライセンスを確認して安全なリリースを守ります。"
+        },
+        "ko": {
+          "displayName": "소프트웨어 엔지니어링",
+          "shortDescription": "코드베이스 건강을 살피고 의존성 취약점과 라이선스를 점검해 안전한 릴리스를 지킵니다."
         }
       }
     },
@@ -152,6 +222,14 @@
         "zh": {
           "displayName": "法务合规",
           "shortDescription": "审阅合同与隐蔽修订、快速分诊 NDA、把关对外措辞并巡检续约与履约节点。"
+        },
+        "ja": {
+          "displayName": "法務とコンプライアンス",
+          "shortDescription": "契約書や隠れた修正の確認、NDAの仕分け、対外文言のチェック、更新期限の監視を行います。"
+        },
+        "ko": {
+          "displayName": "법무 컴플라이언스",
+          "shortDescription": "계약서와 숨겨진 수정 사항을 검토하고 NDA를 분류하며 대외 문구와 갱신 일정을 관리합니다."
         }
       }
     },
@@ -170,6 +248,14 @@
         "zh": {
           "displayName": "销售商机",
           "shortDescription": "跟进商机健康度、核验报价与 RFP 评估、把关外发沟通并复盘赢丢单。"
+        },
+        "ja": {
+          "displayName": "営業パイプライン",
+          "shortDescription": "商談の健全性を追い、検証済みの見積やRFP判定、顧客連絡の確認、勝敗の振り返りを行います。"
+        },
+        "ko": {
+          "displayName": "세일즈 파이프라인",
+          "shortDescription": "딜 건강도를 추적하고 검증된 견적과 RFP 판단, 고객 발신 점검, 수주와 실주 회고를 진행합니다."
         }
       }
     },
@@ -188,6 +274,14 @@
         "zh": {
           "displayName": "产品设计",
           "shortDescription": "巡检设计 Token 与无障碍对比度、沉淀用户研究、把关研发交付与界面还原度。"
+        },
+        "ja": {
+          "displayName": "プロダクトデザイン",
+          "shortDescription": "デザイントークンとWCAGコントラストを点検し、ユーザー調査を整理して実装との一致を検証します。"
+        },
+        "ko": {
+          "displayName": "프로덕트 디자인",
+          "shortDescription": "디자인 토큰과 WCAG 대비를 점검하고 사용자 리서치를 정리하며 구현 일치도를 검증합니다."
         }
       }
     },
@@ -206,6 +300,14 @@
         "zh": {
           "displayName": "产品管理",
           "shortDescription": "排定路线图与迭代容量、把关需求文档、追踪 OKR 指标并输出真实进展汇报。"
+        },
+        "ja": {
+          "displayName": "プロダクトマネジメント",
+          "shortDescription": "ロードマップと開発容量に優先順位を付け、PRDやOKRを整え、事実に基づく進捗共有を保ちます。"
+        },
+        "ko": {
+          "displayName": "프로덕트 매니지먼트",
+          "shortDescription": "로드맵과 스프린트 용량의 우선순위를 정하고 PRD와 OKR을 다듬으며 솔직한 진행 공유를 유지합니다."
         }
       }
     },
@@ -224,6 +326,14 @@
         "zh": {
           "displayName": "数据分析",
           "shortDescription": "体检数据质量、护航只读 SQL 查询、执行严谨 A/B 统计检验并在交付前逐项对账。"
+        },
+        "ja": {
+          "displayName": "データ分析",
+          "shortDescription": "データ品質の点検、読み取り専用SQLの保護、厳密なA/Bテスト、共有前の数値照合を行います。"
+        },
+        "ko": {
+          "displayName": "데이터 분석",
+          "shortDescription": "데이터 품질을 점검하고 읽기 전용 SQL을 보호하며 엄밀한 A/B 테스트와 수치 대조를 수행합니다."
         }
       }
     }

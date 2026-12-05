@@ -11,6 +11,14 @@
     "zh": {
       "displayName": "法务合规",
       "shortDescription": "审阅合同与隐蔽修订、快速分诊 NDA、把关对外措辞并巡检续约与履约节点。"
+    },
+    "ja": {
+      "displayName": "法務とコンプライアンス",
+      "shortDescription": "契約書や隠れた修正の確認、NDAの仕分け、対外文言のチェック、更新期限の監視を行います。"
+    },
+    "ko": {
+      "displayName": "법무 컴플라이언스",
+      "shortDescription": "계약서와 숨겨진 수정 사항을 검토하고 NDA를 분류하며 대외 문구와 갱신 일정을 관리합니다."
     }
   }
 }

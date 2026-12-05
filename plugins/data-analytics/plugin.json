@@ -11,6 +11,14 @@
     "zh": {
       "displayName": "数据分析",
       "shortDescription": "体检数据质量、护航只读 SQL 查询、执行严谨 A/B 统计检验并在交付前逐项对账。"
+    },
+    "ja": {
+      "displayName": "データ分析",
+      "shortDescription": "データ品質の点検、読み取り専用SQLの保護、厳密なA/Bテスト、共有前の数値照合を行います。"
+    },
+    "ko": {
+      "displayName": "데이터 분석",
+      "shortDescription": "데이터 품질을 점검하고 읽기 전용 SQL을 보호하며 엄밀한 A/B 테스트와 수치 대조를 수행합니다."
     }
   }
 }

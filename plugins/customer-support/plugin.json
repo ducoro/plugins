@@ -11,6 +11,14 @@
     "zh": {
       "displayName": "客户支持",
       "shortDescription": "分诊多渠道工单与评价、盯紧 SLA 升级、识别问题飙升并把关对外回复。"
+    },
+    "ja": {
+      "displayName": "カスタマーサポート",
+      "shortDescription": "各チャネルの問い合わせとレビューを仕分け、SLAや障害の急増を監視し、外部返信を守ります。"
+    },
+    "ko": {
+      "displayName": "고객 지원",
+      "shortDescription": "여러 채널의 문의와 리뷰를 분류하고 SLA와 이슈 급증을 추적하며 대외 답변을 점검합니다."
     }
   }
 }

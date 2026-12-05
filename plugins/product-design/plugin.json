@@ -11,6 +11,14 @@
     "zh": {
       "displayName": "产品设计",
       "shortDescription": "巡检设计 Token 与无障碍对比度、沉淀用户研究、把关研发交付与界面还原度。"
+    },
+    "ja": {
+      "displayName": "プロダクトデザイン",
+      "shortDescription": "デザイントークンとWCAGコントラストを点検し、ユーザー調査を整理して実装との一致を検証します。"
+    },
+    "ko": {
+      "displayName": "프로덕트 디자인",
+      "shortDescription": "디자인 토큰과 WCAG 대비를 점검하고 사용자 리서치를 정리하며 구현 일치도를 검증합니다."
     }
   }
 }
