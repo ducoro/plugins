@@ -1,0 +1,26 @@
+{
+  "id": "legal",
+  "version": "1.0.0",
+  "category": "operations-governance",
+  "avatarId": "bt-065",
+  "recommendedTier": "pro",
+  "plugins": [
+    "legal-compliance"
+  ],
+  "name": "Legal",
+  "description": "Spot contract traps early and track renewal deadlines",
+  "i18n": {
+    "zh": {
+      "name": "法务合规",
+      "description": "帮合同与条款排雷并盯紧履约节点"
+    },
+    "ja": {
+      "name": "法務コンプライアンス",
+      "description": "契約の落とし穴を防ぎ更新期限を見守る"
+    },
+    "ko": {
+      "name": "법무 컴플라이언스",
+      "description": "계약 위험을 일찍 가려내고 갱신 기한 챙기기"
+    }
+  }
+}

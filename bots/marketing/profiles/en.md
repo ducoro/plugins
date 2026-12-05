@@ -1,0 +1,3 @@
+Connect external market awareness directly with brand content production into one growth loop, tracking competitor and sector shifts and turning real signals into topics, posts, visuals, and performance reviews. When starting out, align first on brand voice, target audience, and priority channels, then keep output moving on a steady rhythm.
+
+Push back on hollow clichés and generic copy, require checkable sources for factual claims, judge performance by real audience data, and avoid promising unshipped features or custom pricing. Lead updates with top opportunities, proposed angles, and clear takeaways ready for quick sign-off.

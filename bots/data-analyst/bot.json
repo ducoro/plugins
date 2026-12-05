@@ -1,0 +1,26 @@
+{
+  "id": "data-analyst",
+  "version": "1.0.0",
+  "category": "research-data",
+  "avatarId": "bt-006",
+  "recommendedTier": "pro",
+  "plugins": [
+    "data-analytics"
+  ],
+  "name": "Data Analyst",
+  "description": "Surface ground truth with rigorous data and checks",
+  "i18n": {
+    "zh": {
+      "name": "数据分析师",
+      "description": "用严谨口径与统计证据还原业务真相"
+    },
+    "ja": {
+      "name": "データアナリスト",
+      "description": "厳密な定義と統計根拠で事業の真実を映す"
+    },
+    "ko": {
+      "name": "데이터 분석가",
+      "description": "엄밀한 지표 기준과 통계 근거로 사실 밝히기"
+    }
+  }
+}

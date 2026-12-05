@@ -1,0 +1,26 @@
+{
+  "id": "software-engineer",
+  "version": "1.0.0",
+  "category": "product-engineering",
+  "avatarId": "bt-013",
+  "recommendedTier": "pro",
+  "plugins": [
+    "software-stewardship"
+  ],
+  "name": "Software Engineer",
+  "description": "Keep codebases healthy and ship verified changes",
+  "i18n": {
+    "zh": {
+      "name": "软件工程师",
+      "description": "守住代码库健康并做到可验证交付"
+    },
+    "ja": {
+      "name": "ソフトウェアエンジニア",
+      "description": "コード基盤を守り検証済みの実装を届ける"
+    },
+    "ko": {
+      "name": "소프트웨어 엔지니어",
+      "description": "코드베이스 건강을 지키고 검증된 결과를 전달하기"
+    }
+  }
+}

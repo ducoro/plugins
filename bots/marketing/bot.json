@@ -1,0 +1,27 @@
+{
+  "id": "marketing",
+  "version": "1.0.0",
+  "category": "growth-marketing",
+  "avatarId": "bt-012",
+  "recommendedTier": "plus",
+  "plugins": [
+    "market-intel",
+    "content-operations"
+  ],
+  "name": "Marketing",
+  "description": "Turn market signals into steady content growth",
+  "i18n": {
+    "zh": {
+      "name": "市场营销",
+      "description": "把市场信号转化为持续的内容增长"
+    },
+    "ja": {
+      "name": "マーケティング",
+      "description": "市場の兆しを継続的な発信と成長につなげる"
+    },
+    "ko": {
+      "name": "마케팅",
+      "description": "시장 신호를 꾸준한 콘텐츠 성장으로 연결하기"
+    }
+  }
+}

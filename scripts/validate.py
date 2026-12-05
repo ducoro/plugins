@@ -12,8 +12,16 @@ ENV_PLACEHOLDER = re.compile(r'\$\{[A-Z][A-Z0-9_]*\}')
 SENSITIVE_KEY = re.compile(r'(token|secret|password|passwd|api[_-]?key|authorization)', re.I)
 
 MAX_PLUGIN_MD_CHARS = 4_000
+MAX_BOT_PROFILE_CHARS = 1_000
 MAX_ICON_SVG_BYTES = 16_384
 REQUIRED_I18N_LOCALES = ('zh',)
+REQUIRED_BOT_LOCALES = ('en', 'zh', 'ja', 'ko')
+REQUIRED_BOT_I18N_LOCALES = ('zh', 'ja', 'ko')
+ALLOWED_BOT_TIERS = frozenset({'standard', 'plus', 'pro', 'max'})
+BOT_AVATAR_ID = re.compile(r'bt-(?:0(?:0[1-9]|[1-8][0-9]|9[0-6]))\Z')
+DISALLOWED_BOT_PROFILE_PUNCT = re.compile(r'[：:—–]')
+DISALLOWED_BOT_DESCRIPTION_PUNCT = re.compile(r'[,，、.。!?！？…\r\n\u2028\u2029]')
+DISALLOWED_BOT_PROFILE_XML = ('<agent', '</agent>', '<role', '</role>', '<domain_roles>', '</domain_roles>', '<domain_role', '</domain_role>')
 DISALLOWED_SVG_TAGS = frozenset({'script', 'foreignobject', 'iframe', 'object', 'embed', 'animate', 'set'})
 EXTERNAL_URI_SCHEME_RE = re.compile(r'^\s*(?:https?:|javascript:|data:|file:|//)', re.I)
 
@@ -348,6 +356,109 @@ def validate_cli_references(bundle: Path, root: Path):
                     )
 
 
+def validate_bots(root: Path, catalog: dict, category_ids: set[str], plugin_names: set[str], readmes: list[str]) -> int:
+    bots_dir = root / 'bots'
+    raw_bots = catalog.get('bots')
+    if raw_bots is None:
+        require(not bots_dir.exists(), 'bots/ directory exists but marketplace.json omits "bots"')
+        return 0
+
+    require(isinstance(raw_bots, list) and raw_bots, 'marketplace.json: "bots" must be a non-empty list')
+    require(bots_dir.is_dir(), 'bots/ directory is required when marketplace.json declares "bots"')
+
+    seen_ids: set[str] = set()
+    seen_avatars: dict[str, str] = {}
+
+    for entry in raw_bots:
+        require(isinstance(entry, dict), 'marketplace.json/bots: entry must be an object')
+        bot_id = entry.get('id')
+        require(isinstance(bot_id, str) and NAME.fullmatch(bot_id), f'marketplace.json/bots: invalid bot id: {bot_id}')
+        require(bot_id not in seen_ids, f'marketplace.json/bots: duplicate bot id: {bot_id}')
+        seen_ids.add(bot_id)
+
+        source = entry.get('source')
+        expected_path = f'./bots/{bot_id}'
+        require(isinstance(source, dict), f'marketplace.json/bots/{bot_id}: source must be an object')
+        require(source.get('source') == 'local', f'marketplace.json/bots/{bot_id}: source must be local')
+        require(source.get('path') == expected_path, f'marketplace.json/bots/{bot_id}: source path must be {expected_path}')
+
+        bundle = bots_dir / bot_id
+        require(bundle.is_dir(), f'bots/{bot_id}: preset directory is missing')
+        manifest_path = bundle / 'bot.json'
+        require(manifest_path.is_file() and not manifest_path.is_symlink(), f'bots/{bot_id}: bot.json is required')
+        manifest = read_object(manifest_path)
+
+        require(manifest.get('id') == bot_id, f'bots/{bot_id} (bot.json): id mismatch')
+        version = manifest.get('version')
+        require(isinstance(version, str) and VERSION.fullmatch(version), f'bots/{bot_id} (bot.json): version must be major.minor.patch')
+        category = manifest.get('category')
+        require(isinstance(category, str) and category in category_ids, f'bots/{bot_id} (bot.json): category "{category}" must reference a declared marketplace category')
+        avatar_id = manifest.get('avatarId')
+        require(isinstance(avatar_id, str) and BOT_AVATAR_ID.fullmatch(avatar_id), f'bots/{bot_id} (bot.json): invalid avatarId "{avatar_id}"')
+        require(avatar_id not in seen_avatars, f'bots/{bot_id} (bot.json): avatarId "{avatar_id}" collides with bot "{seen_avatars.get(avatar_id)}"')
+        seen_avatars[avatar_id] = bot_id
+
+        tier = manifest.get('recommendedTier')
+        require(isinstance(tier, str) and tier in ALLOWED_BOT_TIERS, f'bots/{bot_id} (bot.json): invalid recommendedTier "{tier}"')
+
+        plugins = manifest.get('plugins')
+        require(isinstance(plugins, list), f'bots/{bot_id} (bot.json): plugins must be a list')
+        seen_bot_plugins: set[str] = set()
+        for plugin_name in plugins:
+            require(isinstance(plugin_name, str) and plugin_name in plugin_names, f'bots/{bot_id} (bot.json): unknown plugin "{plugin_name}"')
+            require(plugin_name not in seen_bot_plugins, f'bots/{bot_id} (bot.json): duplicate plugin "{plugin_name}"')
+            seen_bot_plugins.add(plugin_name)
+
+        name = manifest.get('name')
+        description = manifest.get('description')
+        require(isinstance(name, str) and name.strip(), f'bots/{bot_id} (bot.json): name is required')
+        require(isinstance(description, str) and description.strip(), f'bots/{bot_id} (bot.json): description is required')
+        require(not DISALLOWED_BOT_DESCRIPTION_PUNCT.search(description), f'bots/{bot_id} (bot.json): description must be a single phrase without commas or terminal punctuation')
+        require(not DISALLOWED_BOT_PROFILE_PUNCT.search(description), f'bots/{bot_id} (bot.json): description must not contain colons or dashes')
+
+        i18n = manifest.get('i18n')
+        require(isinstance(i18n, dict), f'bots/{bot_id} (bot.json): i18n must be an object')
+        for req_locale in REQUIRED_BOT_I18N_LOCALES:
+            require(req_locale in i18n, f'bots/{bot_id} (bot.json): i18n must include required locale "{req_locale}"')
+        for locale, loc_entry in i18n.items():
+            require(isinstance(locale, str) and LOCALE_CODE.fullmatch(locale), f'bots/{bot_id} (bot.json): invalid i18n locale "{locale}"')
+            require(isinstance(loc_entry, dict), f'bots/{bot_id} (bot.json): i18n.{locale} must be an object')
+            loc_name = loc_entry.get('name')
+            loc_desc = loc_entry.get('description')
+            require(isinstance(loc_name, str) and loc_name.strip(), f'bots/{bot_id} (bot.json): i18n.{locale}.name must be non-empty')
+            require(isinstance(loc_desc, str) and loc_desc.strip(), f'bots/{bot_id} (bot.json): i18n.{locale}.description must be non-empty')
+            require(not DISALLOWED_BOT_DESCRIPTION_PUNCT.search(loc_desc), f'bots/{bot_id} (bot.json): i18n.{locale}.description must not contain commas or terminal punctuation')
+            require(not DISALLOWED_BOT_PROFILE_PUNCT.search(loc_desc), f'bots/{bot_id} (bot.json): i18n.{locale}.description must not contain colons or dashes')
+
+        for synced_field in ('version', 'category', 'avatarId', 'recommendedTier', 'plugins', 'name', 'description', 'i18n'):
+            require(
+                manifest.get(synced_field) == entry.get(synced_field),
+                f'bots/{bot_id}: marketplace.json "{synced_field}" must match bot.json',
+            )
+
+        profiles_dir = bundle / 'profiles'
+        require(profiles_dir.is_dir(), f'bots/{bot_id}: profiles/ directory is required')
+        for locale in REQUIRED_BOT_LOCALES:
+            profile_path = profiles_dir / f'{locale}.md'
+            require(profile_path.is_file() and not profile_path.is_symlink(), f'bots/{bot_id}: profiles/{locale}.md is required')
+            body = profile_path.read_text(encoding='utf-8').strip()
+            require(body, f'bots/{bot_id}: profiles/{locale}.md must not be empty')
+            require(not body.startswith('---\n') and not body.startswith('---\r\n'), f'bots/{bot_id}: profiles/{locale}.md must not include YAML frontmatter')
+            chars = utf16_len(body)
+            require(chars <= MAX_BOT_PROFILE_CHARS, f'bots/{bot_id}: profiles/{locale}.md is {chars} UTF-16 chars, exceeding {MAX_BOT_PROFILE_CHARS}')
+            require(not DISALLOWED_BOT_PROFILE_PUNCT.search(body), f'bots/{bot_id}: profiles/{locale}.md must not contain colons or dashes')
+            for tag in DISALLOWED_BOT_PROFILE_XML:
+                require(tag not in body, f'bots/{bot_id}: profiles/{locale}.md must not contain reserved XML tag "{tag}"')
+
+        validate_cli_references(bundle, root)
+        for readme in readmes:
+            require(f'(bots/{bot_id})' in readme, f'bots/{bot_id}: missing README catalog link')
+
+    on_disk = {p.name for p in bots_dir.iterdir() if p.is_dir()}
+    require(on_disk == seen_ids, 'every bot preset directory in bots/ must be registered in marketplace.json exactly once')
+    return len(seen_ids)
+
+
 def validate(root: Path):
     root = root.resolve()
     for path in root.rglob('*'):
@@ -430,13 +541,17 @@ def validate(root: Path):
 
     on_disk = {p.name for p in (root / 'plugins').iterdir() if p.is_dir()}
     require(on_disk == plugin_names, 'every plugin directory must be registered exactly once')
+    validate_bots(root, root_catalog, category_ids, plugin_names, readmes)
     return len(plugin_names), total_chars, total_mcps
 
 
 if __name__ == '__main__':
+    root_dir = Path(__file__).resolve().parents[1]
     try:
-        plugins, total_chars, mcps = validate(Path(__file__).resolve().parents[1])
+        plugins, total_chars, mcps = validate(root_dir)
+        catalog = read_object(root_dir / 'marketplace.json')
+        bots = len(catalog.get('bots') or [])
     except (ValueError, OSError) as error:
         print(f'Validation failed: {error}', file=sys.stderr)
         sys.exit(1)
-    print(f'Validated {plugins} plugins ({total_chars} combined PLUGIN.md chars) and {mcps} MCP server declaration(s).')
+    print(f'Validated {plugins} plugins ({total_chars} combined PLUGIN.md chars), {bots} bot presets, and {mcps} MCP server declaration(s).')

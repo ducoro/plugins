@@ -1,0 +1,26 @@
+{
+  "id": "finance",
+  "version": "1.0.0",
+  "category": "operations-governance",
+  "avatarId": "bt-024",
+  "recommendedTier": "pro",
+  "plugins": [
+    "business-finance"
+  ],
+  "name": "Finance",
+  "description": "Keep books reconciled and watch cash runway closely",
+  "i18n": {
+    "zh": {
+      "name": "经营财务",
+      "description": "把账目对清并持续盯紧现金流跑道"
+    },
+    "ja": {
+      "name": "経営財務",
+      "description": "帳簿を突き合わせ資金繰りの余力を守る"
+    },
+    "ko": {
+      "name": "경영 재무",
+      "description": "장부를 정확히 맞추고 현금 흐름 여력 챙기기"
+    }
+  }
+}

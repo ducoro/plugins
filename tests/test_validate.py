@@ -20,6 +20,8 @@ class CatalogValidationTest(unittest.TestCase):
         for name in ['marketplace.json', 'README.md', 'README.zh-CN.md', 'LICENSE']:
             shutil.copy2(ROOT / name, self.root / name)
         shutil.copytree(ROOT / 'plugins', self.root / 'plugins')
+        if (ROOT / 'bots').is_dir():
+            shutil.copytree(ROOT / 'bots', self.root / 'bots')
 
     def test_current_catalog(self):
         catalog = json.loads((self.root / 'marketplace.json').read_text(encoding='utf-8'))
@@ -277,6 +279,67 @@ class CatalogValidationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             validator.validate(self.root)
         icon_path.write_text(orig_icon, encoding='utf-8')
+
+        # Clean state passes again
+        validator.validate(self.root)
+
+    def test_bot_presets_validation(self):
+        catalog_path = self.root / 'marketplace.json'
+        orig_catalog = json.loads(catalog_path.read_text(encoding='utf-8'))
+        bot_dir = self.root / 'bots/marketing'
+        manifest_path = bot_dir / 'bot.json'
+        orig_manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        zh_profile_path = bot_dir / 'profiles/zh.md'
+        orig_zh_profile = zh_profile_path.read_text(encoding='utf-8')
+
+        self.assertGreaterEqual(len(orig_catalog.get('bots', [])), 8)
+
+        # 1. Unknown plugin ref fails
+        bad_manifest = copy.deepcopy(orig_manifest)
+        bad_manifest['plugins'] = ['nonexistent-plugin']
+        bad_catalog = copy.deepcopy(orig_catalog)
+        for entry in bad_catalog['bots']:
+            if entry['id'] == 'marketing':
+                entry['plugins'] = ['nonexistent-plugin']
+        manifest_path.write_text(json.dumps(bad_manifest), encoding='utf-8')
+        catalog_path.write_text(json.dumps(bad_catalog), encoding='utf-8')
+        with self.assertRaises(ValueError):
+            validator.validate(self.root)
+        manifest_path.write_text(json.dumps(orig_manifest), encoding='utf-8')
+        catalog_path.write_text(json.dumps(orig_catalog), encoding='utf-8')
+
+        # 2. Invalid tier or avatarId fails
+        for field, bad_value in [('recommendedTier', 'ultra'), ('avatarId', 'bt-999')]:
+            with self.subTest(field=field):
+                bad_m = copy.deepcopy(orig_manifest)
+                bad_m[field] = bad_value
+                bad_c = copy.deepcopy(orig_catalog)
+                for entry in bad_c['bots']:
+                    if entry['id'] == 'marketing':
+                        entry[field] = bad_value
+                manifest_path.write_text(json.dumps(bad_m), encoding='utf-8')
+                catalog_path.write_text(json.dumps(bad_c), encoding='utf-8')
+                with self.assertRaises(ValueError):
+                    validator.validate(self.root)
+        manifest_path.write_text(json.dumps(orig_manifest), encoding='utf-8')
+        catalog_path.write_text(json.dumps(orig_catalog), encoding='utf-8')
+
+        # 3. Drift between bot.json and marketplace.json fails
+        drifted = copy.deepcopy(orig_manifest)
+        drifted['recommendedTier'] = 'max'
+        manifest_path.write_text(json.dumps(drifted), encoding='utf-8')
+        with self.assertRaises(ValueError):
+            validator.validate(self.root)
+        manifest_path.write_text(json.dumps(orig_manifest), encoding='utf-8')
+
+        # 4. Disallowed colon/dash or missing locale profile fails
+        zh_profile_path.write_text('包含冒号：非法', encoding='utf-8')
+        with self.assertRaises(ValueError):
+            validator.validate(self.root)
+        zh_profile_path.unlink()
+        with self.assertRaises(ValueError):
+            validator.validate(self.root)
+        zh_profile_path.write_text(orig_zh_profile, encoding='utf-8')
 
         # Clean state passes again
         validator.validate(self.root)

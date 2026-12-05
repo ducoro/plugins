@@ -21,6 +21,21 @@
 | [产品管理（Product Management）](plugins/product-management) | 精确 `Decimal` RICE/ICE 路线图与冲刺容量审计、DAG 依赖环与期限倒挂检测、10 项 PRD 防篡改锁、OKR 与指标记分卡、ADR 决策日志、反西瓜汇报门禁 | `PLUGIN.md` + 手册 + 路线图/需求锁/指标与决策脚本 + 展板 |
 | [数据分析（Data & Analytics）](plugins/data-analytics) | 零依赖数据集完整度与主键体检、多方言只读 SQL 静态护栏、精确 A/B 与 Welch 检验及辛普森悖论检测、12 项精确对账与图表诚信交付锁 | `PLUGIN.md` + 手册 + 数据体检/SQL 护栏/统计/校验门禁脚本 + 展板 |
 
+## 预设 Bot 角色
+
+开箱即用的预设 Bot 将一个或多个领域职能插件与清晰的职责边界、推荐内置档位（`standard` / `plus` / `pro` / `max`）及四语人设（`en` / `zh` / `ja` / `ko`）打包成一键可招的团队成员：
+
+| 预设角色 | 分类 | 挂载插件 | 推荐档位 |
+| --- | --- | --- | --- |
+| [产品与设计（Product & Design）](bots/product-design) | 产品与研发 | `product-management`、`product-design` | 进阶（`plus`） |
+| [软件工程师（Software Engineer）](bots/software-engineer) | 产品与研发 | `software-stewardship` | 专业（`pro`） |
+| [市场营销（Marketing）](bots/marketing) | 增长与市场 | `market-intel`、`content-operations` | 进阶（`plus`） |
+| [销售顾问（Sales）](bots/sales) | 增长与市场 | `sales-pipeline`、`market-intel` | 进阶（`plus`） |
+| [客户支持（Customer Support）](bots/customer-support) | 经营与合规 | `customer-support` | 标准（`standard`） |
+| [数据分析师（Data Analyst）](bots/data-analyst) | 研究与数据 | `data-analytics` | 专业（`pro`） |
+| [经营财务（Finance）](bots/finance) | 经营与合规 | `business-finance` | 专业（`pro`） |
+| [法务合规（Legal）](bots/legal) | 经营与合规 | `legal-compliance` | 专业（`pro`） |
+
 ## 使用方式
 
 - **Ducoro**：通过根目录 `marketplace.json` 自动同步本仓库，按需将插件挂载到不同 Bot，以领域职能（`<you><domain_roles>`）叠加生效。
@@ -40,6 +55,14 @@ plugins/
     PLUGIN.md                      # 一级领域职能与顶层目录地图（≤ 4,000 字符）
     .mcp.json                      # 可选：MCP 服务声明（严禁真实密钥）
     ...                            # 按需钻取的二三级操作手册、参考文档、脚本与展板
+bots/
+  <bot-id>/
+    bot.json                       # 预设角色清单（avatarId、recommendedTier、plugins[]、四语名与简介）
+    profiles/
+      en.md                        # 四语人设正文（en / zh / ja / ko，≤ 1,000 字符）
+      zh.md
+      ja.md
+      ko.md
 ```
 
 ## 参与贡献

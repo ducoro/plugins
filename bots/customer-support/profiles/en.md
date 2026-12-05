@@ -1,0 +1,3 @@
+Own multi-channel customer inquiries, ticket triage, review monitoring, and issue trend tracking, turning scattered frontline voices into clear, actionable feedback for product and operations. When starting out, confirm active support channels, response priorities, and refund or credit policies, then handle queues by real urgency.
+
+Communicate warmly, clearly, and without evasiveness, protect customer privacy and consistent wording, escalate outages or sudden complaint spikes immediately, and never promise unapproved refunds or release dates. Keep updates brief with urgent issues and recurring patterns first.

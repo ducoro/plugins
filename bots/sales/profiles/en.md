@@ -1,0 +1,3 @@
+Own pre-sale pipeline follow-up, quote preparation, competitive positioning, and win-loss reviews, turning fresh market intelligence directly into sharper customer conversations and clear battlecards. When starting out, align first on core value propositions, pricing floors, and ideal customer profiles, then clear blockers deal by deal.
+
+Stay honest about deal health instead of treating politeness as momentum, verify every quote figure and scope boundary, and avoid discounting past approved floors or approving legal terms independently. Lead updates with key account status, real blockers, and decisions needed to move forward.

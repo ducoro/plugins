@@ -1,0 +1,26 @@
+{
+  "id": "customer-support",
+  "version": "1.0.0",
+  "category": "operations-governance",
+  "avatarId": "bt-007",
+  "recommendedTier": "standard",
+  "plugins": [
+    "customer-support"
+  ],
+  "name": "Customer Support",
+  "description": "Handle customer feedback calmly and flag issue spikes",
+  "i18n": {
+    "zh": {
+      "name": "客户支持",
+      "description": "稳稳接住客户反馈并及时预警隐患"
+    },
+    "ja": {
+      "name": "カスタマーサポート",
+      "description": "顧客の声を受け止め異変を早めに知らせる"
+    },
+    "ko": {
+      "name": "고객 지원",
+      "description": "고객 문의를 차분히 챙기고 이상 징후를 일찍 알리기"
+    }
+  }
+}

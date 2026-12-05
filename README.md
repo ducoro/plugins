@@ -21,6 +21,21 @@ Each plugin packages a **Domain Role** (`PLUGIN.md`), progressively disclosed on
 | [Product Management](plugins/product-management) | Audit Decimal RICE/ICE roadmaps, sprint capacity, and DAG dependencies, enforce 10-item PRD locks, grade OKRs and metric scorecards, log ADRs, and block watermelon updates | `PLUGIN.md` + Playbooks + Roadmap/Spec/Metrics/Decision Scripts + Boards |
 | [Data & Analytics](plugins/data-analytics) | Profile CSV/TSV/JSONL datasets, audit read-only SQL across dialects, run exact A/B, Welch, Simpson's paradox, and trend checks, and lock reconciled briefs with chart-honesty gates | `PLUGIN.md` + Playbooks + Profiler/SQL/Stats/Validation Gate Scripts + Boards |
 
+## Preset Bots
+
+Ready-to-hire Bot presets combine one or more Domain Role plugins with a focused profile, a recommended built-in model tier (`standard`, `plus`, `pro`, or `max`), and four-locale (`en`, `zh`, `ja`, `ko`) copy:
+
+| Bot Preset | Category | Mounted Plugins | Recommended Tier |
+| --- | --- | --- | --- |
+| [Product & Design](bots/product-design) | Product & Engineering | `product-management`, `product-design` | `plus` |
+| [Software Engineer](bots/software-engineer) | Product & Engineering | `software-stewardship` | `pro` |
+| [Marketing](bots/marketing) | Growth & Marketing | `market-intel`, `content-operations` | `plus` |
+| [Sales](bots/sales) | Growth & Marketing | `sales-pipeline`, `market-intel` | `plus` |
+| [Customer Support](bots/customer-support) | Operations & Governance | `customer-support` | `standard` |
+| [Data Analyst](bots/data-analyst) | Research & Data | `data-analytics` | `pro` |
+| [Finance](bots/finance) | Operations & Governance | `business-finance` | `pro` |
+| [Legal](bots/legal) | Operations & Governance | `legal-compliance` | `pro` |
+
 ## Use this marketplace
 
 - **Ducoro**: Automatically synced from this repository via `marketplace.json`; mount any plugin onto individual Bots to add its domain role to `<you><domain_roles>`.
@@ -40,6 +55,14 @@ plugins/
     PLUGIN.md                      # Level-1 domain role & resource map (≤ 4,000 chars)
     .mcp.json                      # Optional MCP server declarations (no secrets)
     ...                            # Level-2/level-3 on-demand playbooks, references, scripts, boards
+bots/
+  <bot-id>/
+    bot.json                       # Bot preset manifest (avatarId, recommendedTier, plugins[], i18n)
+    profiles/
+      en.md                        # Four-locale Bot profile prose (en / zh / ja / ko, ≤ 1,000 chars)
+      zh.md
+      ja.md
+      ko.md
 ```
 
 ## Contribute

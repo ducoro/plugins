@@ -76,6 +76,25 @@ plugins/<plugin-name>/
 3. `marketplace.json` must declare localized `interface`, localized `categories`, and keep each plugin entry's `displayName`, `shortDescription`, `description`, `category`, `icon`, and `i18n` strictly synced with its `plugin.json`.
 4. If `.mcp.json` is present, `plugin.json` must set `"mcpServers": "./.mcp.json"`. If `.mcp.json` is absent, omit `mcpServers`.
 
+## Preset Bots (`bots/<bot-id>/`)
+
+Ready-to-hire Bot presets live in root `bots/<bot-id>/` (sibling to `plugins/`, never inside a plugin bundle) and are indexed under `marketplace.json#bots`.
+
+```text
+bots/<bot-id>/
+├── bot.json           # Preset manifest (id, version, category, avatarId, recommendedTier, plugins[], name, description, i18n)
+└── profiles/
+    ├── en.md          # Four-locale profile prose (≤ 1,000 UTF-16 chars each, no YAML frontmatter, no colons/dashes)
+    ├── zh.md
+    ├── ja.md
+    └── ko.md
+```
+
+- **Many-to-many composition**: Each preset mounts `0..N` declared plugins from `plugins/` (`plugins[]`), combining cohesive roles into a real job while keeping opposing guardrails (for example engineering vs. product/design, or finance/legal vs. marketing) in separate Bots.
+- **Built-in tier decoupling**: `recommendedTier` uses only the stable tier ids (`standard`, `plus`, `pro`, `max`), never upstream model names.
+- **No duplication**: Profile prose focuses on job scope, boundaries, initial calibration, and voice across chat and calls—never duplicating system charters or mounted `PLUGIN.md` loops.
+- **Strict sync**: `marketplace.json#bots` entries must stay synced with `bots/<bot-id>/bot.json`, every `avatarId` (`bt-001`..`bt-096`) must be unique across presets, and both `README.md` and `README.zh-CN.md` must link `(bots/<bot-id>)`.
+
 ## Step-by-Step: Add a New Plugin
 
 1. Verify orthogonality against all existing plugins in `marketplace.json` (never create a second plugin for an already-covered domain).

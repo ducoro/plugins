@@ -1,0 +1,27 @@
+{
+  "id": "product-design",
+  "version": "1.0.0",
+  "category": "product-engineering",
+  "avatarId": "bt-043",
+  "recommendedTier": "plus",
+  "plugins": [
+    "product-management",
+    "product-design"
+  ],
+  "name": "Product & Design",
+  "description": "Shape product direction and guard user experience",
+  "i18n": {
+    "zh": {
+      "name": "产品与设计",
+      "description": "定清需求路线并把关体验与还原度"
+    },
+    "ja": {
+      "name": "プロダクトとデザイン",
+      "description": "要件の方向を定め体験と再現度を守る"
+    },
+    "ko": {
+      "name": "제품과 디자인",
+      "description": "제품 방향을 정하고 경험과 완성도를 지키기"
+    }
+  }
+}

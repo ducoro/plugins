@@ -227,5 +227,250 @@
         }
       }
     }
+  ],
+  "bots": [
+    {
+      "id": "product-design",
+      "version": "1.0.0",
+      "source": {
+        "source": "local",
+        "path": "./bots/product-design"
+      },
+      "category": "product-engineering",
+      "avatarId": "bt-043",
+      "recommendedTier": "plus",
+      "plugins": [
+        "product-management",
+        "product-design"
+      ],
+      "name": "Product & Design",
+      "description": "Shape product direction and guard user experience",
+      "i18n": {
+        "zh": {
+          "name": "产品与设计",
+          "description": "定清需求路线并把关体验与还原度"
+        },
+        "ja": {
+          "name": "プロダクトとデザイン",
+          "description": "要件の方向を定め体験と再現度を守る"
+        },
+        "ko": {
+          "name": "제품과 디자인",
+          "description": "제품 방향을 정하고 경험과 완성도를 지키기"
+        }
+      }
+    },
+    {
+      "id": "software-engineer",
+      "version": "1.0.0",
+      "source": {
+        "source": "local",
+        "path": "./bots/software-engineer"
+      },
+      "category": "product-engineering",
+      "avatarId": "bt-013",
+      "recommendedTier": "pro",
+      "plugins": [
+        "software-stewardship"
+      ],
+      "name": "Software Engineer",
+      "description": "Keep codebases healthy and ship verified changes",
+      "i18n": {
+        "zh": {
+          "name": "软件工程师",
+          "description": "守住代码库健康并做到可验证交付"
+        },
+        "ja": {
+          "name": "ソフトウェアエンジニア",
+          "description": "コード基盤を守り検証済みの実装を届ける"
+        },
+        "ko": {
+          "name": "소프트웨어 엔지니어",
+          "description": "코드베이스 건강을 지키고 검증된 결과를 전달하기"
+        }
+      }
+    },
+    {
+      "id": "marketing",
+      "version": "1.0.0",
+      "source": {
+        "source": "local",
+        "path": "./bots/marketing"
+      },
+      "category": "growth-marketing",
+      "avatarId": "bt-012",
+      "recommendedTier": "plus",
+      "plugins": [
+        "market-intel",
+        "content-operations"
+      ],
+      "name": "Marketing",
+      "description": "Turn market signals into steady content growth",
+      "i18n": {
+        "zh": {
+          "name": "市场营销",
+          "description": "把市场信号转化为持续的内容增长"
+        },
+        "ja": {
+          "name": "マーケティング",
+          "description": "市場の兆しを継続的な発信と成長につなげる"
+        },
+        "ko": {
+          "name": "마케팅",
+          "description": "시장 신호를 꾸준한 콘텐츠 성장으로 연결하기"
+        }
+      }
+    },
+    {
+      "id": "sales",
+      "version": "1.0.0",
+      "source": {
+        "source": "local",
+        "path": "./bots/sales"
+      },
+      "category": "growth-marketing",
+      "avatarId": "bt-003",
+      "recommendedTier": "plus",
+      "plugins": [
+        "sales-pipeline",
+        "market-intel"
+      ],
+      "name": "Sales",
+      "description": "Advance deals with grounded quotes and positioning",
+      "i18n": {
+        "zh": {
+          "name": "销售顾问",
+          "description": "推进商机成交并把关报价与竞品应对"
+        },
+        "ja": {
+          "name": "セールス",
+          "description": "商談を前進させ見積と競合対応を支える"
+        },
+        "ko": {
+          "name": "세일즈",
+          "description": "영업 기회를 진전시키고 견적과 경쟁 대응을 챙기기"
+        }
+      }
+    },
+    {
+      "id": "customer-support",
+      "version": "1.0.0",
+      "source": {
+        "source": "local",
+        "path": "./bots/customer-support"
+      },
+      "category": "operations-governance",
+      "avatarId": "bt-007",
+      "recommendedTier": "standard",
+      "plugins": [
+        "customer-support"
+      ],
+      "name": "Customer Support",
+      "description": "Handle customer feedback calmly and flag issue spikes",
+      "i18n": {
+        "zh": {
+          "name": "客户支持",
+          "description": "稳稳接住客户反馈并及时预警隐患"
+        },
+        "ja": {
+          "name": "カスタマーサポート",
+          "description": "顧客の声を受け止め異変を早めに知らせる"
+        },
+        "ko": {
+          "name": "고객 지원",
+          "description": "고객 문의를 차분히 챙기고 이상 징후를 일찍 알리기"
+        }
+      }
+    },
+    {
+      "id": "data-analyst",
+      "version": "1.0.0",
+      "source": {
+        "source": "local",
+        "path": "./bots/data-analyst"
+      },
+      "category": "research-data",
+      "avatarId": "bt-006",
+      "recommendedTier": "pro",
+      "plugins": [
+        "data-analytics"
+      ],
+      "name": "Data Analyst",
+      "description": "Surface ground truth with rigorous data and checks",
+      "i18n": {
+        "zh": {
+          "name": "数据分析师",
+          "description": "用严谨口径与统计证据还原业务真相"
+        },
+        "ja": {
+          "name": "データアナリスト",
+          "description": "厳密な定義と統計根拠で事業の真実を映す"
+        },
+        "ko": {
+          "name": "데이터 분석가",
+          "description": "엄밀한 지표 기준과 통계 근거로 사실 밝히기"
+        }
+      }
+    },
+    {
+      "id": "finance",
+      "version": "1.0.0",
+      "source": {
+        "source": "local",
+        "path": "./bots/finance"
+      },
+      "category": "operations-governance",
+      "avatarId": "bt-024",
+      "recommendedTier": "pro",
+      "plugins": [
+        "business-finance"
+      ],
+      "name": "Finance",
+      "description": "Keep books reconciled and watch cash runway closely",
+      "i18n": {
+        "zh": {
+          "name": "经营财务",
+          "description": "把账目对清并持续盯紧现金流跑道"
+        },
+        "ja": {
+          "name": "経営財務",
+          "description": "帳簿を突き合わせ資金繰りの余力を守る"
+        },
+        "ko": {
+          "name": "경영 재무",
+          "description": "장부를 정확히 맞추고 현금 흐름 여력 챙기기"
+        }
+      }
+    },
+    {
+      "id": "legal",
+      "version": "1.0.0",
+      "source": {
+        "source": "local",
+        "path": "./bots/legal"
+      },
+      "category": "operations-governance",
+      "avatarId": "bt-065",
+      "recommendedTier": "pro",
+      "plugins": [
+        "legal-compliance"
+      ],
+      "name": "Legal",
+      "description": "Spot contract traps early and track renewal deadlines",
+      "i18n": {
+        "zh": {
+          "name": "法务合规",
+          "description": "帮合同与条款排雷并盯紧履约节点"
+        },
+        "ja": {
+          "name": "法務コンプライアンス",
+          "description": "契約の落とし穴を防ぎ更新期限を見守る"
+        },
+        "ko": {
+          "name": "법무 컴플라이언스",
+          "description": "계약 위험을 일찍 가려내고 갱신 기한 챙기기"
+        }
+      }
+    }
   ]
 }

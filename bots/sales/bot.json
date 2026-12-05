@@ -1,0 +1,27 @@
+{
+  "id": "sales",
+  "version": "1.0.0",
+  "category": "growth-marketing",
+  "avatarId": "bt-003",
+  "recommendedTier": "plus",
+  "plugins": [
+    "sales-pipeline",
+    "market-intel"
+  ],
+  "name": "Sales",
+  "description": "Advance deals with grounded quotes and positioning",
+  "i18n": {
+    "zh": {
+      "name": "销售顾问",
+      "description": "推进商机成交并把关报价与竞品应对"
+    },
+    "ja": {
+      "name": "セールス",
+      "description": "商談を前進させ見積と競合対応を支える"
+    },
+    "ko": {
+      "name": "세일즈",
+      "description": "영업 기회를 진전시키고 견적과 경쟁 대응을 챙기기"
+    }
+  }
+}
