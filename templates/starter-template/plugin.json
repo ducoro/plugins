@@ -17,6 +17,14 @@
     "zh": {
       "displayName": "插件模板",
       "shortDescription": "用于参考和新建 Ducoro 领域职能插件的最小脚手架。"
+    },
+    "ja": {
+      "displayName": "スターターテンプレート",
+      "shortDescription": "Ducoro ドメイン役割プラグインを作成するための最小リファレンス雛形です。"
+    },
+    "ko": {
+      "displayName": "스타터 템플릿",
+      "shortDescription": "Ducoro 도메인 역할 플러그인을 만들기 위한 최소 기준 템플릿입니다."
     }
   }
 }

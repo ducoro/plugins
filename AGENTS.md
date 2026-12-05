@@ -72,8 +72,8 @@ plugins/<plugin-name>/
 ### Manifest Rules
 
 1. `<plugin-name>`, category `id`s, and MCP server slugs must be lowercase kebab-case (`a-z0-9-`).
-2. `plugin.json` must declare `name`, `version` (`major.minor.patch`), `displayName`, concise human-facing `shortDescription`, full `description`, declared `category`, relative SVG `icon` (`"./assets/icon.svg"`), `license` (`Apache-2.0`), and `i18n` (including required `zh` with `displayName` and `shortDescription`). Omit `skills` and `apps`.
-3. `marketplace.json` must declare localized `interface`, localized `categories`, and keep each plugin entry's `displayName`, `shortDescription`, `description`, `category`, `icon`, and `i18n` strictly synced with its `plugin.json`.
+2. `plugin.json` must declare `name`, `version` (`major.minor.patch`), `displayName`, concise human-facing `shortDescription`, full `description`, declared `category`, relative SVG `icon` (`"./assets/icon.svg"`), `license` (`Apache-2.0`), and `i18n` with required locales **`zh`, `ja`, and `ko`** (each declaring non-empty `displayName` and `shortDescription`; English lives in the top-level fields, while `PLUGIN.md` itself stays English-only). Omit `skills` and `apps`.
+3. `marketplace.json` must declare localized `interface` (`zh`, `ja`, `ko`), localized `categories` (`zh`, `ja`, `ko`), and keep each plugin entry's `displayName`, `shortDescription`, `description`, `category`, `icon`, and `i18n` strictly synced with its `plugin.json`.
 4. If `.mcp.json` is present, `plugin.json` must set `"mcpServers": "./.mcp.json"`. If `.mcp.json` is absent, omit `mcpServers`.
 
 ## Preset Bots (`bots/<bot-id>/`)
@@ -92,6 +92,7 @@ bots/<bot-id>/
 
 - **Many-to-many composition**: Each preset mounts `0..N` declared plugins from `plugins/` (`plugins[]`), combining cohesive roles into a real job while keeping opposing guardrails (for example engineering vs. product/design, or finance/legal vs. marketing) in separate Bots.
 - **Built-in tier decoupling**: `recommendedTier` uses only the stable tier ids (`standard`, `plus`, `pro`, `max`), never upstream model names.
+- **Four-locale parity (`en`, `zh`, `ja`, `ko`)**: Every preset must declare top-level English `name` and `description`, `i18n` entries for `zh`, `ja`, and `ko` (each with `name` and `description`—no commas, terminal punctuation, colons, or dashes), and all four `profiles/{en,zh,ja,ko}.md` files (≤ 1,000 UTF-16 chars each, no YAML frontmatter, no colons/dashes).
 - **No duplication**: Profile prose focuses on job scope, boundaries, initial calibration, and voice across chat and calls—never duplicating system charters or mounted `PLUGIN.md` loops.
 - **Strict sync**: `marketplace.json#bots` entries must stay synced with `bots/<bot-id>/bot.json`, every `avatarId` (`bt-001`..`bt-096`) must be unique across presets, and both `README.md` and `README.zh-CN.md` must link `(bots/<bot-id>)`.
 
@@ -99,9 +100,9 @@ bots/<bot-id>/
 
 1. Verify orthogonality against all existing plugins in `marketplace.json` (never create a second plugin for an already-covered domain).
 2. Copy `templates/starter-template/` to `plugins/<plugin-name>/`.
-3. Update `plugin.json` and author `PLUGIN.md` following the 5-section skeleton and 4,000-char budget, placing deeper material in level-2/level-3 subdirectories.
+3. Update `plugin.json` (including English `displayName` / `shortDescription` and all required `i18n` locales: `zh`, `ja`, `ko`) and author `PLUGIN.md` in English following the 5-section skeleton and 4,000-char budget, placing deeper material in level-2/level-3 subdirectories.
 4. Keep `.mcp.json` only if the plugin declares MCP servers; otherwise delete `.mcp.json` and remove `"mcpServers"` from `plugin.json`.
-5. Register the plugin in `marketplace.json` (`source: { "source": "local", "path": "./plugins/<plugin-name>" }`).
+5. Register the plugin in `marketplace.json` (`source: { "source": "local", "path": "./plugins/<plugin-name>" }`) with metadata and `i18n` synced byte-for-byte with `plugin.json` (if adding a new category, include `zh`, `ja`, and `ko` in `categories[].i18n`).
 6. Add a row linking to `(plugins/<plugin-name>)` in both `README.md` and `README.zh-CN.md`.
 7. Run local validation, hygiene, formal verification, and full unit test suites (must all pass with zero errors):
 
@@ -112,10 +113,11 @@ python3 -m unittest discover -s tests -p "test_*_formal_verification.py" -v
 python3 -m unittest discover -s tests -v
 ```
 
-## Updating an Existing Plugin
+## Updating an Existing Plugin or Bot Preset
 
-- Bump `version` (semver) in `plugin.json` whenever distributed instructions, resources, or `.mcp.json` change.
-- Never rename an existing plugin directory without coordinating migration, because consumers reference plugins by `name`.
+- Bump `version` (semver) in `plugin.json` (or `bot.json`) whenever distributed instructions, metadata, resources, or `.mcp.json` change.
+- Whenever you rename or edit a plugin's `displayName` / `shortDescription`, a category's `name`, or a Bot preset's `name` / `description` / `profiles/`, update all four locales (`en` top-level + `zh`, `ja`, `ko`) together and keep `marketplace.json` strictly synced with `plugin.json` / `bot.json`.
+- Never rename an existing plugin directory or Bot preset `id` without coordinating migration, because consumers reference them by slug.
 - Run all validation and test commands before committing or opening a pull request.
 
 ## Workspace Indexes
